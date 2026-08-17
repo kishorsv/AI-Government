@@ -1,0 +1,192 @@
+import { GovernmentOffice } from '../types';
+
+export const OFFICES_DATABASE: GovernmentOffice[] = [
+  {
+    id: 'off-blr-psk-lalbagh',
+    name: 'Regional Passport Seva Kendra (PSK) Lalbagh',
+    type: 'Passport Seva Kendra',
+    city: 'Bengaluru',
+    district: 'Bengaluru Urban',
+    state: 'Karnataka',
+    pincode: '560027',
+    address: 'Prestige Sigma, 1st Floor, 3 Club House Road, Near Minerva Circle, Lalbagh Road, Bengaluru',
+    lat: 12.9567,
+    lng: 77.5891,
+    servicesOffered: [
+      'Fresh Passport Application',
+      'Passport Re-issue & Renewal',
+      'Tatkaal Passport Service',
+      'Police Clearance Certificate (PCC)',
+      'Biometric and Iris Capture'
+    ],
+    workingHours: 'Monday - Friday: 09:00 AM - 05:00 PM (Closed on Gov Holidays)',
+    contactNumber: '1800-258-1800 (National Call Center)',
+    helplineEmail: 'rpo.bangalore@mea.gov.in',
+    officialWebsite: 'https://passportindia.gov.in',
+    appointmentRequired: true
+  },
+  {
+    id: 'off-blr-rto-koramangala',
+    name: 'RTO Office Bengaluru South (KA-01 Koramangala)',
+    type: 'RTO',
+    city: 'Bengaluru',
+    district: 'Bengaluru Urban',
+    state: 'Karnataka',
+    pincode: '560034',
+    address: 'Bhairaveshwara Complex, 3rd Block, 80 Feet Road, Koramangala, Bengaluru',
+    lat: 12.9279,
+    lng: 77.6271,
+    servicesOffered: [
+      'Learner’s Licence & Driving Licence Test',
+      'Vehicle Registration Certificate (RC)',
+      'Transfer of Ownership (RC Transfer)',
+      'High Security Registration Plates (HSRP) verification',
+      'Commercial Vehicle Fitness Certificate'
+    ],
+    workingHours: 'Monday - Saturday: 10:00 AM - 05:30 PM (2nd & 4th Sat closed)',
+    contactNumber: '080-25533525',
+    helplineEmail: 'rto-bngs-ka@nic.in',
+    officialWebsite: 'https://transport.karnataka.gov.in',
+    appointmentRequired: true
+  },
+  {
+    id: 'off-blr-ask-jayanagar',
+    name: 'UIDAI Aadhaar Seva Kendra (ASK) Jayanagar',
+    type: 'Aadhaar Seva Kendra',
+    city: 'Bengaluru',
+    district: 'Bengaluru Urban',
+    state: 'Karnataka',
+    pincode: '560041',
+    address: '32nd Cross Road, 4th T Block East, Jayanagar, Bengaluru',
+    lat: 12.9248,
+    lng: 77.5855,
+    servicesOffered: [
+      'Fresh Aadhaar Enrolment (Free)',
+      'Mandatory Biometric Update (Age 5 & 15)',
+      'Address / Name / DOB / Mobile Number Update',
+      'Document Update (PoI / PoA)',
+      'PVC Card Print Assistance'
+    ],
+    workingHours: 'Open 7 Days a week: 09:30 AM - 05:30 PM',
+    contactNumber: '1947 (Toll-Free)',
+    helplineEmail: 'help@uidai.gov.in',
+    officialWebsite: 'https://myaadhaar.uidai.gov.in',
+    appointmentRequired: false
+  },
+  {
+    id: 'off-blr-tehsildar-south',
+    name: 'Bengaluru South Taluk Office (Mini Vidhana Soudha)',
+    type: 'Tehsildar / Taluk Office',
+    city: 'Bengaluru',
+    district: 'Bengaluru Urban',
+    state: 'Karnataka',
+    pincode: '560027',
+    address: 'Mini Vidhana Soudha, K.G. Road, Near Mysore Bank Circle, Gandhi Nagar, Bengaluru',
+    lat: 12.9754,
+    lng: 77.5812,
+    servicesOffered: [
+      'Caste & Income Certificate issuance',
+      'Land Mutation, RTC / Khata extracts (Bhoomi)',
+      'Domicile & Non-Creamy Layer Certificates',
+      'Old Age & Widow Pension processing (Sandhya Suraksha)',
+      'Revenue Court appeals'
+    ],
+    workingHours: 'Monday - Saturday: 10:00 AM - 05:30 PM',
+    contactNumber: '080-22211106',
+    helplineEmail: 'tahsildar.bngs@karnataka.gov.in',
+    officialWebsite: 'https://bengaluruurban.nic.in',
+    appointmentRequired: false
+  },
+  {
+    id: 'off-del-psk-herald',
+    name: 'Passport Seva Kendra Herald House (ITO Delhi)',
+    type: 'Passport Seva Kendra',
+    city: 'New Delhi',
+    district: 'Central Delhi',
+    state: 'Delhi',
+    pincode: '110002',
+    address: 'Herald House, 5A Bahadur Shah Zafar Marg, ITO, New Delhi',
+    lat: 28.6304,
+    lng: 77.2415,
+    servicesOffered: [
+      'Fresh Passport & Renewal',
+      'Tatkaal Passport Service',
+      'Diplomatic & Official Passport Section',
+      'Police Clearance Certificate (PCC)'
+    ],
+    workingHours: 'Monday - Friday: 09:00 AM - 05:30 PM',
+    contactNumber: '1800-258-1800',
+    helplineEmail: 'rpo.delhi@mea.gov.in',
+    officialWebsite: 'https://passportindia.gov.in',
+    appointmentRequired: true
+  },
+  {
+    id: 'off-del-dm-central',
+    name: 'District Magistrate / Deputy Commissioner Office Central Delhi',
+    type: 'District Collectorate',
+    city: 'New Delhi',
+    district: 'Central Delhi',
+    state: 'Delhi',
+    pincode: '110002',
+    address: '14 Daryaganj, Old Employment Exchange Building, Delhi',
+    lat: 28.6476,
+    lng: 77.2411,
+    servicesOffered: [
+      'e-District Delhi services verification',
+      'Marriage Registration under Special Marriage Act',
+      'Revenue mutation and land records',
+      'Disaster Relief management & Public Grievances'
+    ],
+    workingHours: 'Monday - Friday: 09:30 AM - 06:00 PM',
+    contactNumber: '011-23282903',
+    helplineEmail: 'dmc.delhi@nic.in',
+    officialWebsite: 'https://dcentral.delhi.gov.in',
+    appointmentRequired: false
+  },
+  {
+    id: 'off-mum-rto-andheri',
+    name: 'RTO Office Mumbai West (MH-02 Andheri)',
+    type: 'RTO',
+    city: 'Mumbai',
+    district: 'Mumbai Suburban',
+    state: 'Maharashtra',
+    pincode: '400053',
+    address: 'D-111, Ambivali Village, Versova Road, Near Manish Nagar, Andheri West, Mumbai',
+    lat: 19.1294,
+    lng: 72.8282,
+    servicesOffered: [
+      'Learner & Permanent Driving Licence',
+      'Vehicle Registration and NOC',
+      'Permit Issuance for Taxis and Autos',
+      'Fitness Certificate Inspection'
+    ],
+    workingHours: 'Monday - Saturday: 10:00 AM - 05:00 PM',
+    contactNumber: '022-26366964',
+    helplineEmail: 'rto.mh02-mh@gov.in',
+    officialWebsite: 'https://transport.maharashtra.gov.in',
+    appointmentRequired: true
+  },
+  {
+    id: 'off-hyd-subregistrar-banjara',
+    name: 'Sub-Registrar Office Banjara Hills',
+    type: 'Sub-Registrar',
+    city: 'Hyderabad',
+    district: 'Hyderabad',
+    state: 'Telangana',
+    pincode: '500034',
+    address: 'Road No. 12, MLA Colony, Banjara Hills, Hyderabad',
+    lat: 17.4156,
+    lng: 78.4352,
+    servicesOffered: [
+      'Property Registration & Sale Deed execution (DHARANI / CARD portal)',
+      'Encumbrance Certificate (EC)',
+      'Stamp Duty and Registration fee assessment',
+      'Will and Gift Deed Registration'
+    ],
+    workingHours: 'Monday - Saturday: 10:30 AM - 05:00 PM',
+    contactNumber: '040-23395678',
+    helplineEmail: 'sro.banjara@telangana.gov.in',
+    officialWebsite: 'https://registration.telangana.gov.in',
+    appointmentRequired: true
+  }
+];

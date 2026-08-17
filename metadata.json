@@ -1,0 +1,6 @@
+{
+  "name": "AI Government Assistant",
+  "description": "Your Intelligent Guide to India's Government Services, Schemes, Documents, Offices, and Public Datasets with Multilingual AI and Official-Source Verification.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
