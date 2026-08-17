@@ -16,6 +16,7 @@ import { Language, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { UPDATES_DATABASE } from '../data/updatesData';
 import { TRANSLATIONS } from '../data/translations';
+import { ReadAloudButton } from './ReadAloudButton';
 
 interface CitizenDashboardProps {
   language: Language;
@@ -105,9 +106,15 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
                       <span className="text-[10px] text-slate-400">{scheme.level}</span>
                     </div>
                     <h4 className="font-bold text-sm text-white">{scheme.name}</h4>
+                    {language === 'hi' && scheme.hindiName && (
+                      <p className="text-xs text-slate-400 font-medium">{scheme.hindiName}</p>
+                    )}
+                    {language === 'kn' && scheme.kannadaName && (
+                      <p className="text-xs text-slate-400 font-medium">{scheme.kannadaName}</p>
+                    )}
                     <p className="text-xs text-slate-400 line-clamp-1">{scheme.shortDescription}</p>
 
-                    <div className="flex items-center gap-4 pt-1 text-[11px] text-slate-400">
+                    <div className="flex items-center gap-3 pt-1 text-[11px] text-slate-400 flex-wrap">
                       <a
                         href={scheme.officialSource.url}
                         target="_blank"
@@ -117,6 +124,12 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
                         <span>{scheme.officialSource.domain}</span>
                         <ExternalLink className="w-3 h-3" />
                       </a>
+                      <ReadAloudButton
+                        scheme={scheme}
+                        language={language}
+                        variant="compact"
+                        customId={`dash-scheme-${scheme.id}`}
+                      />
                       <button
                         onClick={() => onConsultAI(`Explain ${scheme.name} and the checklist I need to prepare`)}
                         className="text-slate-300 hover:text-cyan-300 flex items-center gap-1"

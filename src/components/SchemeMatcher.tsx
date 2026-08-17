@@ -16,6 +16,7 @@ import {
 import { Language, OfficialSource, Scheme, SchemeMatchResult, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { TRANSLATIONS } from '../data/translations';
+import { ReadAloudButton } from './ReadAloudButton';
 
 interface SchemeMatcherProps {
   language: Language;
@@ -360,19 +361,33 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
                       <h4 className="text-lg sm:text-xl font-bold text-white">
                         {scheme.name}
                       </h4>
+                      {language === 'hi' && scheme.hindiName && (
+                        <p className="text-xs text-slate-400 font-medium mt-0.5">{scheme.hindiName}</p>
+                      )}
+                      {language === 'kn' && scheme.kannadaName && (
+                        <p className="text-xs text-slate-400 font-medium mt-0.5">{scheme.kannadaName}</p>
+                      )}
                       <p className="text-xs text-slate-400 mt-1">
                         {scheme.ministry} · {scheme.level} ({scheme.category})
                       </p>
                     </div>
 
-                    {/* Quick Consult AI */}
-                    <button
-                      onClick={() => onConsultAI(`Explain why ${scheme.name} may be relevant for my profile (${profileForm.occupation || 'citizen'} in ${profileForm.state || 'India'})`)}
-                      className="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25 text-xs font-bold flex items-center gap-1.5 transition-colors self-start shrink-0"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Ask AI Why</span>
-                    </button>
+                    {/* Quick Actions: Read Aloud + Consult AI */}
+                    <div className="flex items-center gap-2 self-start shrink-0 flex-wrap">
+                      <ReadAloudButton
+                        scheme={scheme}
+                        language={language}
+                        variant="default"
+                        customId={`matcher-scheme-${scheme.id}`}
+                      />
+                      <button
+                        onClick={() => onConsultAI(`Explain why ${scheme.name} may be relevant for my profile (${profileForm.occupation || 'citizen'} in ${profileForm.state || 'India'})`)}
+                        className="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Ask AI Why</span>
+                      </button>
+                    </div>
                   </div>
 
                   {/* Why it matched */}

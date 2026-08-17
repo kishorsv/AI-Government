@@ -47,6 +47,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     sourceVerified: 'SOURCE VERIFIED',
     lastVerified: 'Last verified',
     viewOfficialSource: 'Open Official Portal',
+    readAloud: 'Read Aloud',
+    stopReading: 'Stop',
+    readingAloud: 'Reading...',
     disclaimerFooter: 'Not an official government website. All government data must be verified with respective official government portals.'
   },
   hi: {
@@ -95,6 +98,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     sourceVerified: 'स्रोत सत्यापित',
     lastVerified: 'अंतिम सत्यापन',
     viewOfficialSource: 'आधिकारिक पोर्टल खोलें',
+    readAloud: 'सुनें (Read Aloud)',
+    stopReading: 'रोकें',
+    readingAloud: 'पढ़ रहे हैं...',
     disclaimerFooter: 'यह कोई आधिकारिक सरकारी वेबसाइट नहीं है। सभी सरकारी सूचनाओं की पुष्टि संबंधित आधिकारिक पोर्टलों से की जानी चाहिए।'
   },
   kn: {
@@ -143,6 +149,9 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     sourceVerified: 'ಮೂಲ ಪರಿಶೀಲಿಸಲಾಗಿದೆ',
     lastVerified: 'ಕೊನೆಯ ಪರಿಶೀಲನೆ',
     viewOfficialSource: 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ತೆರೆಯಿರಿ',
+    readAloud: 'ಆಲಿಸಿ (Read Aloud)',
+    stopReading: 'ನಿಲ್ಲಿಸಿ',
+    readingAloud: 'ಓದಲಾಗುತ್ತಿದೆ...',
     disclaimerFooter: 'ಇದು ಅಧಿಕೃತ ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್ ಅಲ್ಲ. ಎಲ್ಲಾ ಸರ್ಕಾರಿ ಮಾಹಿತಿಯನ್ನು ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಿಂದ ಪರಿಶೀಲಿಸಬೇಕು.'
   }
 };

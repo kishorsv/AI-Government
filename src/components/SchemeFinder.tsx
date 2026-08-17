@@ -22,6 +22,7 @@ import { Language, OfficialSource, Scheme, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { TRANSLATIONS } from '../data/translations';
 import { useToast } from './Toast';
+import { ReadAloudButton } from './ReadAloudButton';
 
 interface SchemeFinderProps {
   language: Language;
@@ -224,7 +225,7 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
               <div className="space-y-3.5">
                 {/* Header: Category, Level & Match Ring */}
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] uppercase font-mono font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                       {scheme.category}
                     </span>
@@ -233,21 +234,31 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                     </span>
                   </div>
 
-                  {/* Bookmark button */}
-                  <button
-                    onClick={() => {
-                      onToggleSaveScheme(scheme.id);
-                      showToast(isSaved ? 'Removed from saved' : 'Scheme saved to Citizen Dashboard', scheme.name, 'success');
-                    }}
-                    className="p-2 rounded-xl text-slate-400 hover:text-amber-400 hover:bg-white/10 transition-colors"
-                    title={isSaved ? 'Remove from Saved' : 'Save Scheme'}
-                  >
-                    {isSaved ? (
-                      <BookmarkCheck className="w-4 h-4 text-amber-400 fill-amber-400" />
-                    ) : (
-                      <Bookmark className="w-4 h-4" />
-                    )}
-                  </button>
+                  <div className="flex items-center gap-1">
+                    {/* Read Aloud Button */}
+                    <ReadAloudButton
+                      scheme={scheme}
+                      language={language}
+                      variant="icon-only"
+                      customId={`scheme-top-${scheme.id}`}
+                    />
+
+                    {/* Bookmark button */}
+                    <button
+                      onClick={() => {
+                        onToggleSaveScheme(scheme.id);
+                        showToast(isSaved ? 'Removed from saved' : 'Scheme saved to Citizen Dashboard', scheme.name, 'success');
+                      }}
+                      className="p-2 rounded-xl text-slate-400 hover:text-amber-400 hover:bg-white/10 transition-colors"
+                      title={isSaved ? 'Remove from Saved' : 'Save Scheme'}
+                    >
+                      {isSaved ? (
+                        <BookmarkCheck className="w-4 h-4 text-amber-400 fill-amber-400" />
+                      ) : (
+                        <Bookmark className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 {/* Scheme Name */}
@@ -308,6 +319,12 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                     <span>Full Details</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
+                  <ReadAloudButton
+                    scheme={scheme}
+                    language={language}
+                    variant="compact"
+                    customId={`finder-footer-${scheme.id}`}
+                  />
                   <button
                     onClick={() => onConsultAI(`Explain ${scheme.name} and how I can apply`)}
                     className="py-2.5 px-3 rounded-xl bg-cyan-500/15 border border-cyan-500/30 hover:bg-cyan-500/25 text-cyan-300 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
@@ -342,17 +359,31 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                 <h3 className="text-xl sm:text-2xl font-extrabold text-white">
                   {selectedSchemeForModal.name}
                 </h3>
+                {language === 'hi' && selectedSchemeForModal.hindiName && (
+                  <p className="text-sm text-cyan-300 font-medium mt-0.5">{selectedSchemeForModal.hindiName}</p>
+                )}
+                {language === 'kn' && selectedSchemeForModal.kannadaName && (
+                  <p className="text-sm text-cyan-300 font-medium mt-0.5">{selectedSchemeForModal.kannadaName}</p>
+                )}
                 <p className="text-xs text-slate-400 mt-1">
                   {selectedSchemeForModal.ministry} · {selectedSchemeForModal.department}
                 </p>
               </div>
 
-              <button
-                onClick={() => setSelectedSchemeForModal(null)}
-                className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <ReadAloudButton
+                  scheme={selectedSchemeForModal}
+                  language={language}
+                  variant="default"
+                  customId={`modal-${selectedSchemeForModal.id}`}
+                />
+                <button
+                  onClick={() => setSelectedSchemeForModal(null)}
+                  className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Scheme Benefits */}

@@ -41,6 +41,7 @@ import { Footer } from './components/Footer';
 import { CustomCursor } from './components/CustomCursor';
 import { ScrollProgress } from './components/ScrollProgress';
 import { ToastProvider, useToast } from './components/Toast';
+import { SpeechProvider } from './context/SpeechContext';
 
 import { Language, OfficialSource, Scheme, UserProfile } from './types';
 import { SCHEMES_DATABASE } from './data/schemesData';
@@ -413,7 +414,9 @@ function AppContent() {
 export default function App() {
   return (
     <ToastProvider>
-      <AppContent />
+      <SpeechProvider>
+        <AppContent />
+      </SpeechProvider>
     </ToastProvider>
   );
 }
