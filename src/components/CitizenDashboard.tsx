@@ -100,7 +100,7 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
               {savedSchemes.map((scheme) => (
                 <div
                   key={scheme.id}
-                  className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex items-start justify-between gap-3 hover:border-slate-700 transition-colors"
+                  className="p-4 rounded-2xl frosted-card flex items-start justify-between gap-3 transition-all"
                 >
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center gap-2">

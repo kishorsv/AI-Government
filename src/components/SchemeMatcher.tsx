@@ -285,7 +285,7 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
             </span>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4 tilt-card-container">
             {matches.map((item) => {
               const { scheme, matchLevel, matchScore, matchedReasons, missingOrUnverifiedCriteria } = item;
               
@@ -295,7 +295,29 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
               return (
                 <div
                   key={scheme.id}
-                  className={`p-6 rounded-3xl border transition-all frosted-card ${
+                  onMouseMove={(e) => {
+                    const card = e.currentTarget;
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const tiltX = ((y - centerY) / centerY) * -4;
+                    const tiltY = ((x - centerX) / centerX) * 4;
+
+                    card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}`);
+                    card.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}`);
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                  }}
+                  onMouseLeave={(e) => {
+                    const card = e.currentTarget;
+                    card.style.setProperty('--tilt-x', '0');
+                    card.style.setProperty('--tilt-y', '0');
+                    card.style.removeProperty('--mouse-x');
+                    card.style.removeProperty('--mouse-y');
+                  }}
+                  className={`p-6 rounded-3xl border transition-all frosted-card scheme-card-interactive ${
                     isStrong
                       ? 'border-emerald-500/40 shadow-emerald-500/10 shadow-lg'
                       : isConditional

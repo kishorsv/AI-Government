@@ -213,8 +213,8 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
         </div>
       </div>
 
-      {/* Schemes Grid with 3D Tilt Card Styling */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Schemes Grid with 3D Tilt and Elevation Card Styling */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 tilt-card-container">
         {filteredSchemes.map((scheme) => {
           const isSaved = savedSchemeIds.includes(scheme.id);
           const matchScore = getMatchScore(scheme);
@@ -222,9 +222,32 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
           return (
             <div
               key={scheme.id}
-              className="frosted-card rounded-3xl p-6 flex flex-col justify-between space-y-4 relative group"
+              onMouseMove={(e) => {
+                const card = e.currentTarget;
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const tiltX = ((y - centerY) / centerY) * -5;
+                const tiltY = ((x - centerX) / centerX) * 5;
+
+                card.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}`);
+                card.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}`);
+                card.style.setProperty('--mouse-x', `${x}px`);
+                card.style.setProperty('--mouse-y', `${y}px`);
+              }}
+              onMouseLeave={(e) => {
+                const card = e.currentTarget;
+                card.style.setProperty('--tilt-x', '0');
+                card.style.setProperty('--tilt-y', '0');
+                card.style.removeProperty('--mouse-x');
+                card.style.removeProperty('--mouse-y');
+              }}
+              className="frosted-card scheme-card-interactive rounded-3xl p-6 flex flex-col justify-between space-y-4 relative group cursor-pointer"
+              onClick={() => setSelectedSchemeForModal(scheme)}
             >
-              <div className="space-y-3.5">
+              <div className="space-y-3.5 pop-3d">
                 {/* Header: Category, Level & Match Ring */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -324,7 +347,10 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
               <div className="pt-3.5 border-t border-white/10 space-y-3">
                 <div className="flex items-center justify-between text-[11px] text-slate-400 font-mono">
                   <button
-                    onClick={() => onOpenSourceModal?.(scheme.officialSource)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onOpenSourceModal?.(scheme.officialSource);
+                    }}
                     className="flex items-center gap-1.5 text-cyan-300 hover:underline"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -335,21 +361,27 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
 
                 <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                   <button
-                    onClick={() => setSelectedSchemeForModal(scheme)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedSchemeForModal(scheme);
+                    }}
                     className="flex-1 min-w-[90px] py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white text-xs font-bold flex items-center justify-center gap-1 transition-colors border border-white/10"
                   >
                     <span>Full Details</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
-                  <ReadAloudButton
-                    scheme={scheme}
-                    language={language}
-                    variant="compact"
-                    customId={`finder-footer-${scheme.id}`}
-                  />
+                  <div onClick={(e) => e.stopPropagation()}>
+                    <ReadAloudButton
+                      scheme={scheme}
+                      language={language}
+                      variant="compact"
+                      customId={`finder-footer-${scheme.id}`}
+                    />
+                  </div>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
+                      e.stopPropagation();
                       try {
                         exportSchemeToPDF(scheme);
                         showToast(t.pdfExported, scheme.name, 'success');
@@ -366,7 +398,10 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                     <span className="text-[11px]">PDF</span>
                   </button>
                   <button
-                    onClick={() => onConsultAI(`Explain ${scheme.name} and how I can apply`)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onConsultAI(`Explain ${scheme.name} and how I can apply`);
+                    }}
                     className="py-2.5 px-3 rounded-xl bg-cyan-500/15 border border-cyan-500/30 hover:bg-cyan-500/25 text-cyan-300 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
                     title="Ask GovAI about this scheme"
                   >
