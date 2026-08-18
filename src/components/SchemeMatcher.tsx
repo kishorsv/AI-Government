@@ -11,12 +11,15 @@ import {
   RotateCcw,
   SlidersHorizontal,
   ChevronRight,
-  Info
+  Info,
+  FileDown
 } from 'lucide-react';
 import { Language, OfficialSource, Scheme, SchemeMatchResult, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { TRANSLATIONS } from '../data/translations';
 import { ReadAloudButton } from './ReadAloudButton';
+import { exportSchemeToPDF } from '../utils/pdfExport';
+import { useToast } from './Toast';
 
 interface SchemeMatcherProps {
   language: Language;
@@ -36,6 +39,7 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
   onOpenSourceModal,
 }) => {
   const t = TRANSLATIONS[language];
+  const { showToast } = useToast();
   const [profileForm, setProfileForm] = useState<UserProfile>(userProfile);
   const [hasCalculated, setHasCalculated] = useState(false);
 
@@ -372,7 +376,7 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
                       </p>
                     </div>
 
-                    {/* Quick Actions: Read Aloud + Consult AI */}
+                    {/* Quick Actions: Read Aloud + PDF Export + Consult AI */}
                     <div className="flex items-center gap-2 self-start shrink-0 flex-wrap">
                       <ReadAloudButton
                         scheme={scheme}
@@ -380,6 +384,23 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
                         variant="default"
                         customId={`matcher-scheme-${scheme.id}`}
                       />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          try {
+                            exportSchemeToPDF(scheme);
+                            showToast(t.pdfExported, scheme.name, 'success');
+                          } catch (err) {
+                            console.error('PDF export failed:', err);
+                            showToast('Failed to export PDF', undefined, 'error');
+                          }
+                        }}
+                        className="py-2 px-3 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                        title={t.exportPDF}
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </button>
                       <button
                         onClick={() => onConsultAI(`Explain why ${scheme.name} may be relevant for my profile (${profileForm.occupation || 'citizen'} in ${profileForm.state || 'India'})`)}
                         className="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25 text-xs font-bold flex items-center gap-1.5 transition-colors"

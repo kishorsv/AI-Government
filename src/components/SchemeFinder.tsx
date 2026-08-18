@@ -16,13 +16,15 @@ import {
   FileText, 
   X,
   SlidersHorizontal,
-  Info
+  Info,
+  FileDown
 } from 'lucide-react';
 import { Language, OfficialSource, Scheme, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { TRANSLATIONS } from '../data/translations';
 import { useToast } from './Toast';
 import { ReadAloudButton } from './ReadAloudButton';
+import { exportSchemeToPDF } from '../utils/pdfExport';
 
 interface SchemeFinderProps {
   language: Language;
@@ -243,6 +245,26 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                       customId={`scheme-top-${scheme.id}`}
                     />
 
+                    {/* PDF Export Button */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        try {
+                          exportSchemeToPDF(scheme);
+                          showToast(t.pdfExported, scheme.name, 'success');
+                        } catch (err) {
+                          console.error('PDF export failed:', err);
+                          showToast('Failed to export PDF', undefined, 'error');
+                        }
+                      }}
+                      className="p-2 rounded-xl text-slate-400 hover:text-cyan-300 hover:bg-white/10 transition-colors border border-transparent hover:border-cyan-500/30"
+                      title={t.exportPDF}
+                      aria-label={`${t.exportPDF} for ${scheme.name}`}
+                    >
+                      <FileDown className="w-4 h-4" />
+                    </button>
+
                     {/* Bookmark button */}
                     <button
                       onClick={() => {
@@ -311,10 +333,10 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                   <span className="text-[10px] text-slate-500">Verified: {scheme.officialSource.lastVerifiedDate}</span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                   <button
                     onClick={() => setSelectedSchemeForModal(scheme)}
-                    className="flex-1 py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white text-xs font-bold flex items-center justify-center gap-1 transition-colors border border-white/10"
+                    className="flex-1 min-w-[90px] py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white text-xs font-bold flex items-center justify-center gap-1 transition-colors border border-white/10"
                   >
                     <span>Full Details</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -325,6 +347,24 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                     variant="compact"
                     customId={`finder-footer-${scheme.id}`}
                   />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        exportSchemeToPDF(scheme);
+                        showToast(t.pdfExported, scheme.name, 'success');
+                      } catch (err) {
+                        console.error('PDF export failed:', err);
+                        showToast('Failed to export PDF', undefined, 'error');
+                      }
+                    }}
+                    className="py-2 px-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold flex items-center justify-center gap-1 transition-all"
+                    title={t.exportPDF}
+                    aria-label={`${t.exportPDF} for ${scheme.name}`}
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span className="text-[11px]">PDF</span>
+                  </button>
                   <button
                     onClick={() => onConsultAI(`Explain ${scheme.name} and how I can apply`)}
                     className="py-2.5 px-3 rounded-xl bg-cyan-500/15 border border-cyan-500/30 hover:bg-cyan-500/25 text-cyan-300 text-xs font-bold flex items-center justify-center gap-1 transition-colors"
@@ -370,13 +410,30 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                 <ReadAloudButton
                   scheme={selectedSchemeForModal}
                   language={language}
                   variant="default"
                   customId={`modal-${selectedSchemeForModal.id}`}
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      exportSchemeToPDF(selectedSchemeForModal);
+                      showToast(t.pdfExported, selectedSchemeForModal.name, 'success');
+                    } catch (err) {
+                      console.error('PDF export failed:', err);
+                      showToast('Failed to export PDF', undefined, 'error');
+                    }
+                  }}
+                  className="py-2 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                  title={t.exportPDF}
+                >
+                  <FileDown className="w-4 h-4" />
+                  <span>{t.exportPDF}</span>
+                </button>
                 <button
                   onClick={() => setSelectedSchemeForModal(null)}
                   className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"

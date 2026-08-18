@@ -10,13 +10,16 @@ import {
   CheckCircle2, 
   Trash2, 
   Layers, 
-  Edit3
+  Edit3,
+  FileDown
 } from 'lucide-react';
 import { Language, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { UPDATES_DATABASE } from '../data/updatesData';
 import { TRANSLATIONS } from '../data/translations';
 import { ReadAloudButton } from './ReadAloudButton';
+import { exportSchemeToPDF } from '../utils/pdfExport';
+import { useToast } from './Toast';
 
 interface CitizenDashboardProps {
   language: Language;
@@ -38,6 +41,7 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
   onOpenMatcher,
 }) => {
   const t = TRANSLATIONS[language];
+  const { showToast } = useToast();
 
   const savedSchemes = SCHEMES_DATABASE.filter((s) => savedSchemeIds.includes(s.id));
 
@@ -130,6 +134,23 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
                         variant="compact"
                         customId={`dash-scheme-${scheme.id}`}
                       />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          try {
+                            exportSchemeToPDF(scheme);
+                            showToast(t.pdfExported, scheme.name, 'success');
+                          } catch (err) {
+                            console.error('PDF export failed:', err);
+                            showToast('Failed to export PDF', undefined, 'error');
+                          }
+                        }}
+                        className="text-slate-300 hover:text-cyan-300 flex items-center gap-1 transition-colors"
+                        title={t.exportPDF}
+                      >
+                        <FileDown className="w-3 h-3 text-cyan-400" />
+                        <span>PDF</span>
+                      </button>
                       <button
                         onClick={() => onConsultAI(`Explain ${scheme.name} and the checklist I need to prepare`)}
                         className="text-slate-300 hover:text-cyan-300 flex items-center gap-1"
