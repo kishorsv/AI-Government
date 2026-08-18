@@ -10,6 +10,8 @@ import {
   Bookmark, 
   BookmarkCheck, 
   ChevronRight, 
+  ChevronDown,
+  ChevronUp,
   Building2, 
   UserCheck, 
   Calendar, 
@@ -21,8 +23,15 @@ import {
   ThumbsUp,
   ThumbsDown,
   RotateCcw,
-  TrendingUp
+  TrendingUp,
+  CheckCircle2,
+  Coins,
+  Users,
+  Maximize2,
+  Minimize2,
+  ListChecks
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Language, OfficialSource, Scheme, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { TRANSLATIONS } from '../data/translations';
@@ -70,6 +79,7 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
   const [selectedState, setSelectedState] = useState<string>('All');
   const [sortBy, setSortBy] = useState<'personalized' | 'match' | 'popular' | 'az'>('personalized');
   const [selectedSchemeForModal, setSelectedSchemeForModal] = useState<Scheme | null>(null);
+  const [expandedSchemeIds, setExpandedSchemeIds] = useState<Set<string>>(new Set());
 
   const categories = [
     'All',
@@ -161,6 +171,28 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
       return 0;
     });
   }, [selectedCategory, selectedLevel, selectedState, searchQuery, sortBy, feedbackMap, userProfile]);
+
+  const toggleSchemeExpanded = (schemeId: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setExpandedSchemeIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(schemeId)) {
+        next.delete(schemeId);
+      } else {
+        next.add(schemeId);
+      }
+      return next;
+    });
+  };
+
+  const isAllExpanded = filteredSchemes.length > 0 && filteredSchemes.every((s) => expandedSchemeIds.has(s.id));
+  const toggleExpandAll = () => {
+    if (isAllExpanded) {
+      setExpandedSchemeIds(new Set());
+    } else {
+      setExpandedSchemeIds(new Set(filteredSchemes.map((s) => s.id)));
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -264,37 +296,61 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
           </div>
         )}
 
-        {/* Category Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-          <span className="text-slate-400 font-medium shrink-0 mr-1 flex items-center gap-1.5 text-[11px]">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" /> Category:
-          </span>
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat;
-            return (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-xl shrink-0 text-xs font-semibold transition-all ${
-                  isSelected
-                    ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
-                    : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] border border-white/10'
-                }`}
-              >
-                {cat}
-              </button>
-            );
-          })}
+        {/* Category Filter Pills and View Density / Expand All Toggle */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs pt-1 border-t border-white/5">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            <span className="text-slate-400 font-medium shrink-0 mr-1 flex items-center gap-1.5 text-[11px]">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" /> Category:
+            </span>
+            {categories.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`px-3.5 py-1.5 rounded-xl shrink-0 text-xs font-semibold transition-all ${
+                    isSelected
+                      ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
+                      : 'bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] border border-white/10'
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick Expand All / Collapse All */}
+          {filteredSchemes.length > 0 && (
+            <button
+              onClick={toggleExpandAll}
+              className="self-end sm:self-center shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-cyan-500/15 text-slate-300 hover:text-cyan-300 border border-white/10 hover:border-cyan-500/30 text-xs font-medium transition-all"
+              title={isAllExpanded ? 'Collapse all cards' : 'Expand all cards to show full benefits and eligibility'}
+            >
+              {isAllExpanded ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Collapse All Cards</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Expand All Details ({filteredSchemes.length})</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
 
       {/* Schemes Grid with 3D Tilt and Elevation Card Styling */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 tilt-card-container">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 tilt-card-container items-start">
         {filteredSchemes.map((scheme) => {
           const isSaved = savedSchemeIds.includes(scheme.id);
           const baseMatch = getBaseMatchScore(scheme);
           const { score: matchScore, boost, boostReason } = getPersonalizedMatchScore(scheme, baseMatch);
           const userRating = getSchemeRating(scheme.id);
+          const isExpanded = expandedSchemeIds.has(scheme.id);
 
           return (
             <div
@@ -373,7 +429,8 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
 
                     {/* Bookmark button */}
                     <button
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         onToggleSaveScheme(scheme.id);
                         showToast(isSaved ? 'Removed from saved' : 'Scheme saved to Citizen Dashboard', scheme.name, 'success');
                       }}
@@ -427,25 +484,138 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                   </p>
                 </div>
 
-                {/* Benefits Highlights */}
-                <div className="space-y-1 bg-slate-950/70 p-3.5 rounded-2xl border border-white/10 text-xs">
-                  <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider">
-                    Key Benefit
-                  </span>
-                  <p className="text-slate-200 line-clamp-2 leading-relaxed">
-                    {scheme.benefits[0]}
-                  </p>
+                {/* Benefits Section: Collapsed Preview vs Expanded Full List */}
+                <div className="space-y-1.5 bg-slate-950/70 p-3.5 rounded-2xl border border-white/10 text-xs transition-all">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      {isExpanded ? `${t.allKeyBenefits} (${scheme.benefits.length})` : 'Key Benefit'}
+                    </span>
+                    {!isExpanded && scheme.benefits.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={(e) => toggleSchemeExpanded(scheme.id, e)}
+                        className="text-[10px] text-cyan-300 hover:text-cyan-200 font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 transition-colors flex items-center gap-1"
+                        title="Click to expand all benefits inline"
+                      >
+                        <span>+{scheme.benefits.length - 1} more</span>
+                        <ChevronDown className="w-3 h-3 text-cyan-400" />
+                      </button>
+                    )}
+                  </div>
+
+                  {!isExpanded ? (
+                    <p className="text-slate-200 line-clamp-2 leading-relaxed">
+                      {scheme.benefits[0]}
+                    </p>
+                  ) : (
+                    <div className="space-y-2 mt-2 pt-2 border-t border-white/10">
+                      {scheme.benefits.map((benefit, idx) => (
+                        <div key={idx} className="flex items-start gap-2 text-slate-200 text-xs leading-relaxed">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1.5 shrink-0" />
+                          <span>{benefit}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {/* Eligibility Summary */}
-                <div className="text-xs text-slate-400 space-y-1">
-                  <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">
-                    Eligibility Overview
-                  </span>
-                  <p className="line-clamp-2 text-slate-300 text-xs leading-relaxed">
+                {/* Eligibility Requirements: Collapsed Overview vs Expanded Full Breakdown */}
+                <div className="text-xs text-slate-400 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1">
+                      <UserCheck className="w-3.5 h-3.5 text-cyan-400" />
+                      {isExpanded ? t.eligibilityCriteriaTitle : 'Eligibility Overview'}
+                    </span>
+                  </div>
+
+                  <p className={`text-slate-300 text-xs leading-relaxed ${isExpanded ? '' : 'line-clamp-2'}`}>
                     {scheme.eligibilityCriteria.summary}
                   </p>
+
+                  {/* Extra Structured Criteria revealed when Expanded */}
+                  {isExpanded && (
+                    <div className="space-y-2.5 pt-2.5 border-t border-white/10">
+                      {/* Structured Criteria Badges Grid */}
+                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                        {/* Income limit */}
+                        <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-0.5">
+                          <div className="flex items-center gap-1 text-[10px] text-amber-300 font-semibold">
+                            <Coins className="w-3 h-3" />
+                            <span>{t.incomeCeilingLabel}</span>
+                          </div>
+                          <p className="text-slate-200 font-medium text-[11px] truncate">
+                            {scheme.eligibilityCriteria.incomeLimitAnnual
+                              ? `≤ ₹${(scheme.eligibilityCriteria.incomeLimitAnnual / 100000).toFixed(1)} Lakh / yr`
+                              : 'No income ceiling'}
+                          </p>
+                        </div>
+
+                        {/* Age limits */}
+                        <div className="p-2.5 rounded-xl bg-white/[0.03] border border-white/10 space-y-0.5">
+                          <div className="flex items-center gap-1 text-[10px] text-cyan-300 font-semibold">
+                            <Calendar className="w-3 h-3" />
+                            <span>{t.ageBracketLabel}</span>
+                          </div>
+                          <p className="text-slate-200 font-medium text-[11px] truncate">
+                            {scheme.eligibilityCriteria.ageMin || scheme.eligibilityCriteria.ageMax
+                              ? `${scheme.eligibilityCriteria.ageMin ?? 0} - ${scheme.eligibilityCriteria.ageMax ?? 'Open'} yrs`
+                              : 'All Age Groups'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Required Documents Checklist */}
+                      {scheme.requiredDocuments && scheme.requiredDocuments.length > 0 && (
+                        <div className="space-y-1.5 pt-1">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                            <ListChecks className="w-3 h-3 text-emerald-400" />
+                            {t.requiredDocsLabel}
+                          </span>
+                          <div className="flex flex-wrap gap-1.5">
+                            {scheme.requiredDocuments.map((doc, dIdx) => (
+                              <span
+                                key={dIdx}
+                                className="text-[10px] px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium"
+                              >
+                                ✓ {doc}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
+
+                {/* Inline Collapsible Toggle Button */}
+                <button
+                  type="button"
+                  onClick={(e) => toggleSchemeExpanded(scheme.id, e)}
+                  className={`w-full py-2 px-3 rounded-xl border text-xs font-semibold flex items-center justify-between transition-all group/expand ${
+                    isExpanded 
+                      ? 'bg-cyan-500/10 border-cyan-500/40 text-cyan-300' 
+                      : 'bg-white/[0.03] hover:bg-cyan-500/10 border-white/10 hover:border-cyan-500/30 text-slate-300 hover:text-cyan-300'
+                  }`}
+                  aria-expanded={isExpanded}
+                >
+                  <div className="flex items-center gap-1.5">
+                    {isExpanded ? (
+                      <>
+                        <ChevronUp className="w-3.5 h-3.5 text-cyan-400 transition-transform group-hover/expand:-translate-y-0.5" />
+                        <span>{t.collapseCard}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="w-3.5 h-3.5 text-cyan-400 transition-transform group-hover/expand:translate-y-0.5" />
+                        <span>{t.expandBenefitsEligibility}</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-slate-400 font-normal">
+                    {isExpanded ? 'Fold preview' : `+${scheme.benefits.length - 1} benefits & criteria`}
+                  </span>
+                </button>
               </div>
 
               {/* Card Footer: Source Status & Actions */}

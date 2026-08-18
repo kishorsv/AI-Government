@@ -60,6 +60,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     sortByMatch: 'Highest Match %',
     sortByAZ: 'Scheme Name (A-Z)',
     clearFeedback: 'Reset Ratings',
+    expandBenefitsEligibility: 'Expand Benefits & Eligibility',
+    collapseCard: 'Show Less',
+    allKeyBenefits: 'All Key Benefits',
+    eligibilityCriteriaTitle: 'Detailed Eligibility Requirements',
+    incomeCeilingLabel: 'Annual Income Ceiling',
+    ageBracketLabel: 'Applicable Age Bracket',
+    requiredDocsLabel: 'Key Documents Checklist',
     disclaimerFooter: 'Not an official government website. All government data must be verified with respective official government portals.'
   },
   hi: {
@@ -121,6 +128,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     sortByMatch: 'उच्चतम मिलान %',
     sortByAZ: 'योजना का नाम (अ से ज्ञ)',
     clearFeedback: 'रेटिंग रीसेट करें',
+    expandBenefitsEligibility: 'लाभ और पात्रता विवरण देखें',
+    collapseCard: 'संक्षेप करें',
+    allKeyBenefits: 'सभी प्रमुख लाभ',
+    eligibilityCriteriaTitle: 'विस्तृत पात्रता आवश्यकताएं',
+    incomeCeilingLabel: 'वार्षिक आय सीमा',
+    ageBracketLabel: 'आयु सीमा',
+    requiredDocsLabel: 'आवश्यक दस्तावेज़ चेकलिस्ट',
     disclaimerFooter: 'यह कोई आधिकारिक सरकारी वेबसाइट नहीं है। सभी सरकारी सूचनाओं की पुष्टि संबंधित आधिकारिक पोर्टलों से की जानी चाहिए।'
   },
   kn: {
@@ -182,6 +196,13 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     sortByMatch: 'ಗರಿಷ್ಠ ಹೊಂದಾಣಿಕೆ %',
     sortByAZ: 'ಯೋಜನೆಯ ಹೆಸರು (ಅ-ಕ್ಷ)',
     clearFeedback: 'ರೇಟಿಂಗ್ ಮರುಹೊಂದಿಸಿ',
+    expandBenefitsEligibility: 'ಪ್ರಯೋಜನಗಳು ಮತ್ತು ಅರ್ಹತೆ ವಿಸ್ತರಿಸಿ',
+    collapseCard: 'ಕಡಿಮೆ ತೋರಿಸು',
+    allKeyBenefits: 'ಎಲ್ಲಾ ಪ್ರಮುಖ ಪ್ರಯೋಜನಗಳು',
+    eligibilityCriteriaTitle: 'ವಿವರವಾದ ಅರ್ಹತಾ ಮಾನದಂಡಗಳು',
+    incomeCeilingLabel: 'ವಾರ್ಷಿಕ ಆದಾಯ ಮಿತಿ',
+    ageBracketLabel: 'ವಯಸ್ಸಿನ ಮಿತಿ',
+    requiredDocsLabel: 'ಅಗತ್ಯ ದಾಖಲೆಗಳು',
     disclaimerFooter: 'ಇದು ಅಧಿಕೃತ ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್ ಅಲ್ಲ. ಎಲ್ಲಾ ಸರ್ಕಾರಿ ಮಾಹಿತಿಯನ್ನು ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಿಂದ ಪರಿಶೀಲಿಸಬೇಕು.'
   }
 };
