@@ -42,6 +42,7 @@ import { CustomCursor } from './components/CustomCursor';
 import { ScrollProgress } from './components/ScrollProgress';
 import { ToastProvider, useToast } from './components/Toast';
 import { SpeechProvider } from './context/SpeechContext';
+import { FeedbackProvider } from './context/FeedbackContext';
 
 import { Language, OfficialSource, Scheme, UserProfile } from './types';
 import { SCHEMES_DATABASE } from './data/schemesData';
@@ -414,9 +415,11 @@ function AppContent() {
 export default function App() {
   return (
     <ToastProvider>
-      <SpeechProvider>
-        <AppContent />
-      </SpeechProvider>
+      <FeedbackProvider>
+        <SpeechProvider>
+          <AppContent />
+        </SpeechProvider>
+      </FeedbackProvider>
     </ToastProvider>
   );
 }

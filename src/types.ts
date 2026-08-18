@@ -181,3 +181,14 @@ export interface AdminAuditLog {
   verificationHash: string;
   status: 'APPROVED' | 'PENDING_REVIEW' | 'FLAGGED';
 }
+
+export type SchemeRating = 'relevant' | 'not_relevant';
+
+export interface SchemeFeedbackEntry {
+  schemeId: string;
+  schemeName: string;
+  rating: SchemeRating;
+  timestamp: string;
+  category: string;
+  tags: string[];
+}

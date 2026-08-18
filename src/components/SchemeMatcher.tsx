@@ -12,7 +12,9 @@ import {
   SlidersHorizontal,
   ChevronRight,
   Info,
-  FileDown
+  FileDown,
+  ThumbsUp,
+  ThumbsDown
 } from 'lucide-react';
 import { Language, OfficialSource, Scheme, SchemeMatchResult, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
@@ -20,6 +22,8 @@ import { TRANSLATIONS } from '../data/translations';
 import { ReadAloudButton } from './ReadAloudButton';
 import { exportSchemeToPDF } from '../utils/pdfExport';
 import { useToast } from './Toast';
+import { SchemeFeedbackButton } from './SchemeFeedbackButton';
+import { useSchemeFeedback } from '../context/FeedbackContext';
 
 interface SchemeMatcherProps {
   language: Language;
@@ -40,6 +44,7 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
 }) => {
   const t = TRANSLATIONS[language];
   const { showToast } = useToast();
+  const { getSchemeRating, getRecommendationBoost, feedbackMap } = useSchemeFeedback();
   const [profileForm, setProfileForm] = useState<UserProfile>(userProfile);
   const [hasCalculated, setHasCalculated] = useState(false);
 
@@ -115,6 +120,21 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
           score -= 30;
           potentialBlockers.push(`Age bracket required is ${minAge}-${maxAge} years`);
         }
+      }
+
+      // 6. Citizen feedback & learned recommendation refinement
+      const directRating = getSchemeRating(scheme.id);
+      const feedbackBoost = getRecommendationBoost(scheme);
+
+      if (directRating === 'relevant') {
+        score += 20;
+        matchReasons.push('Boosted: You previously marked this initiative as relevant');
+      } else if (directRating === 'not_relevant') {
+        score -= 30;
+        potentialBlockers.push('Deprioritized: You previously rated this initiative as not relevant');
+      } else if (feedbackBoost > 5) {
+        score += feedbackBoost;
+        matchReasons.push(`AI Recommendation Boost (+${feedbackBoost}%): High affinity with other initiatives you found relevant`);
       }
 
       let matchLevel: 'STRONG' | 'CONDITIONAL' | 'INSUFFICIENT_INFO' = 'INSUFFICIENT_INFO';
@@ -398,8 +418,13 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
                       </p>
                     </div>
 
-                    {/* Quick Actions: Read Aloud + PDF Export + Consult AI */}
+                    {/* Quick Actions: Rate Relevance + Read Aloud + PDF Export + Consult AI */}
                     <div className="flex items-center gap-2 self-start shrink-0 flex-wrap">
+                      <SchemeFeedbackButton
+                        scheme={scheme}
+                        variant="standard"
+                        showLabel={true}
+                      />
                       <ReadAloudButton
                         scheme={scheme}
                         language={language}

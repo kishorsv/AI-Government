@@ -20,6 +20,7 @@ import { TRANSLATIONS } from '../data/translations';
 import { ReadAloudButton } from './ReadAloudButton';
 import { exportSchemeToPDF } from '../utils/pdfExport';
 import { useToast } from './Toast';
+import { SchemeFeedbackButton } from './SchemeFeedbackButton';
 
 interface CitizenDashboardProps {
   language: Language;
@@ -119,6 +120,10 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
                     <p className="text-xs text-slate-400 line-clamp-1">{scheme.shortDescription}</p>
 
                     <div className="flex items-center gap-3 pt-1 text-[11px] text-slate-400 flex-wrap">
+                      <SchemeFeedbackButton
+                        scheme={scheme}
+                        variant="compact"
+                      />
                       <a
                         href={scheme.officialSource.url}
                         target="_blank"

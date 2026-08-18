@@ -52,6 +52,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     readingAloud: 'Reading...',
     exportPDF: 'Export PDF',
     pdfExported: 'PDF Dossier Downloaded',
+    rateRelevance: 'Rate Scheme Relevance',
+    markedRelevant: 'Marked as relevant',
+    markedNotRelevant: 'Marked as not relevant',
+    feedbackRefined: 'Recommendations personalized based on your ratings',
+    sortByPersonalized: 'Recommended for You (Personalized)',
+    sortByMatch: 'Highest Match %',
+    sortByAZ: 'Scheme Name (A-Z)',
+    clearFeedback: 'Reset Ratings',
     disclaimerFooter: 'Not an official government website. All government data must be verified with respective official government portals.'
   },
   hi: {
@@ -105,6 +113,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     readingAloud: 'पढ़ रहे हैं...',
     exportPDF: 'पीडीएफ डाउनलोड करें (PDF)',
     pdfExported: 'योजना पीडीएफ डाउनलोड हो गई',
+    rateRelevance: 'योजना प्रासंगिकता को रेट करें',
+    markedRelevant: 'प्रासंगिक चिह्नित किया गया',
+    markedNotRelevant: 'अप्रासंगिक चिह्नित किया गया',
+    feedbackRefined: 'आपकी रेटिंग के आधार पर सिफारिशें व्यक्तिगत की गईं',
+    sortByPersonalized: 'आपके लिए अनुशंसित (व्यक्तिगत)',
+    sortByMatch: 'उच्चतम मिलान %',
+    sortByAZ: 'योजना का नाम (अ से ज्ञ)',
+    clearFeedback: 'रेटिंग रीसेट करें',
     disclaimerFooter: 'यह कोई आधिकारिक सरकारी वेबसाइट नहीं है। सभी सरकारी सूचनाओं की पुष्टि संबंधित आधिकारिक पोर्टलों से की जानी चाहिए।'
   },
   kn: {
@@ -158,6 +174,14 @@ export const TRANSLATIONS: Record<Language, Record<string, string>> = {
     readingAloud: 'ಓದಲಾಗುತ್ತಿದೆ...',
     exportPDF: 'ಪಿಡಿಎಫ್ ಡೌನ್‌ಲೋಡ್ (PDF)',
     pdfExported: 'ಯೋಜನೆಯ ಪಿಡಿಎಫ್ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ',
+    rateRelevance: 'ಯೋಜನೆ ಪ್ರಸ್ತುತತೆಯನ್ನು ರೇಟ್ ಮಾಡಿ',
+    markedRelevant: 'ಪ್ರಸ್ತುತವೆಂದು ಗುರುತಿಸಲಾಗಿದೆ',
+    markedNotRelevant: 'ಅಪ್ರಸ್ತುತವೆಂದು ಗುರುತಿಸಲಾಗಿದೆ',
+    feedbackRefined: 'ನಿಮ್ಮ ರೇಟಿಂಗ್ ಆಧರಿಸಿ ಶಿಫಾರಸುಗಳನ್ನು ಸರಿಹೊಂದಿಸಲಾಗಿದೆ',
+    sortByPersonalized: 'ನಿಮಗಾಗಿ ಶಿಫಾರಸು ಮಾಡಲಾಗಿದೆ (ವೈಯಕ್ತಿಕ)',
+    sortByMatch: 'ಗರಿಷ್ಠ ಹೊಂದಾಣಿಕೆ %',
+    sortByAZ: 'ಯೋಜನೆಯ ಹೆಸರು (ಅ-ಕ್ಷ)',
+    clearFeedback: 'ರೇಟಿಂಗ್ ಮರುಹೊಂದಿಸಿ',
     disclaimerFooter: 'ಇದು ಅಧಿಕೃತ ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್ ಅಲ್ಲ. ಎಲ್ಲಾ ಸರ್ಕಾರಿ ಮಾಹಿತಿಯನ್ನು ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಿಂದ ಪರಿಶೀಲಿಸಬೇಕು.'
   }
 };

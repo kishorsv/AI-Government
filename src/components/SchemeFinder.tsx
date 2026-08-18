@@ -17,7 +17,11 @@ import {
   X,
   SlidersHorizontal,
   Info,
-  FileDown
+  FileDown,
+  ThumbsUp,
+  ThumbsDown,
+  RotateCcw,
+  TrendingUp
 } from 'lucide-react';
 import { Language, OfficialSource, Scheme, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
@@ -25,6 +29,8 @@ import { TRANSLATIONS } from '../data/translations';
 import { useToast } from './Toast';
 import { ReadAloudButton } from './ReadAloudButton';
 import { exportSchemeToPDF } from '../utils/pdfExport';
+import { SchemeFeedbackButton } from './SchemeFeedbackButton';
+import { useSchemeFeedback } from '../context/FeedbackContext';
 
 interface SchemeFinderProps {
   language: Language;
@@ -47,10 +53,22 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
 }) => {
   const t = TRANSLATIONS[language];
   const { showToast } = useToast();
+  const { 
+    feedbackMap, 
+    getPersonalizedMatchScore, 
+    getSchemeRating, 
+    getRecommendationBoost, 
+    totalRatingsCount, 
+    positiveRatingsCount, 
+    negativeRatingsCount,
+    clearFeedback 
+  } = useSchemeFeedback();
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedLevel, setSelectedLevel] = useState<string>('All');
   const [selectedState, setSelectedState] = useState<string>('All');
+  const [sortBy, setSortBy] = useState<'personalized' | 'match' | 'popular' | 'az'>('personalized');
   const [selectedSchemeForModal, setSelectedSchemeForModal] = useState<Scheme | null>(null);
 
   const categories = [
@@ -76,8 +94,8 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
     'Gujarat',
   ];
 
-  // Helper to compute dynamic match estimate
-  const getMatchScore = (scheme: Scheme) => {
+  // Helper to compute base dynamic match estimate
+  const getBaseMatchScore = (scheme: Scheme) => {
     let score = 50;
     if (userProfile.state && (scheme.applicableState === userProfile.state || scheme.level === 'Central')) {
       score += 20;
@@ -91,7 +109,7 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
   };
 
   const filteredSchemes = useMemo(() => {
-    return SCHEMES_DATABASE.filter((scheme) => {
+    const list = SCHEMES_DATABASE.filter((scheme) => {
       // Category filter
       if (selectedCategory !== 'All' && scheme.category !== selectedCategory) {
         return false;
@@ -119,7 +137,30 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
       }
       return true;
     });
-  }, [selectedCategory, selectedLevel, selectedState, searchQuery]);
+
+    // Sort the list based on selected criterion
+    return list.sort((a, b) => {
+      if (sortBy === 'personalized') {
+        const aBase = getBaseMatchScore(a);
+        const bBase = getBaseMatchScore(b);
+        const aScore = getPersonalizedMatchScore(a, aBase).score;
+        const bScore = getPersonalizedMatchScore(b, bBase).score;
+        return bScore - aScore;
+      }
+      if (sortBy === 'match') {
+        return getBaseMatchScore(b) - getBaseMatchScore(a);
+      }
+      if (sortBy === 'popular') {
+        if (a.isPopular && !b.isPopular) return -1;
+        if (!a.isPopular && b.isPopular) return 1;
+        return getBaseMatchScore(b) - getBaseMatchScore(a);
+      }
+      if (sortBy === 'az') {
+        return a.name.localeCompare(b.name);
+      }
+      return 0;
+    });
+  }, [selectedCategory, selectedLevel, selectedState, searchQuery, sortBy, feedbackMap, userProfile]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
@@ -164,6 +205,21 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
             />
           </div>
 
+          {/* Sort By Selector */}
+          <div className="flex items-center gap-2">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="px-4 py-3 bg-slate-950/80 border border-cyan-500/30 text-cyan-300 rounded-2xl text-xs font-semibold focus:outline-none focus:border-cyan-400"
+              aria-label="Sort schemes"
+            >
+              <option value="personalized">✨ {t.sortByPersonalized}</option>
+              <option value="match">🎯 {t.sortByMatch}</option>
+              <option value="popular">🔥 Most Popular</option>
+              <option value="az">🔤 {t.sortByAZ}</option>
+            </select>
+          </div>
+
           {/* Level Filter */}
           <select
             value={selectedLevel}
@@ -188,6 +244,25 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
             ))}
           </select>
         </div>
+
+        {/* Feedback Refinement Indicator Banner if user has rated schemes */}
+        {totalRatingsCount > 0 && (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 px-4 py-2.5 rounded-2xl bg-cyan-950/40 border border-cyan-500/25 text-xs text-cyan-200">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
+              <span>
+                <strong>{t.feedbackRefined}</strong> ({positiveRatingsCount} marked relevant, {negativeRatingsCount} deprioritized)
+              </span>
+            </div>
+            <button
+              onClick={() => clearFeedback()}
+              className="flex items-center gap-1 text-[11px] text-slate-400 hover:text-rose-300 transition-colors underline font-medium self-end sm:self-auto"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>{t.clearFeedback}</span>
+            </button>
+          </div>
+        )}
 
         {/* Category Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
@@ -217,7 +292,9 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 tilt-card-container">
         {filteredSchemes.map((scheme) => {
           const isSaved = savedSchemeIds.includes(scheme.id);
-          const matchScore = getMatchScore(scheme);
+          const baseMatch = getBaseMatchScore(scheme);
+          const { score: matchScore, boost, boostReason } = getPersonalizedMatchScore(scheme, baseMatch);
+          const userRating = getSchemeRating(scheme.id);
 
           return (
             <div
@@ -248,8 +325,8 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
               onClick={() => setSelectedSchemeForModal(scheme)}
             >
               <div className="space-y-3.5 pop-3d">
-                {/* Header: Category, Level & Match Ring */}
-                <div className="flex items-center justify-between gap-2">
+                {/* Header: Category, Level, Feedback Rating & Action Buttons */}
+                <div className="flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] uppercase font-mono font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
                       {scheme.category}
@@ -260,6 +337,12 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                   </div>
 
                   <div className="flex items-center gap-1">
+                    {/* Relevance Feedback Thumbs Up / Thumbs Down */}
+                    <SchemeFeedbackButton
+                      scheme={scheme}
+                      variant="compact"
+                    />
+
                     {/* Read Aloud Button */}
                     <ReadAloudButton
                       scheme={scheme}
@@ -304,6 +387,28 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                       )}
                     </button>
                   </div>
+                </div>
+
+                {/* Feedback status badge / Match affinity pill */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-slate-300">
+                    Estimated Match: <strong className="text-cyan-300">{matchScore}%</strong>
+                  </span>
+                  {userRating === 'relevant' && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+                      <ThumbsUp className="w-2.5 h-2.5 fill-emerald-300" /> Marked Relevant
+                    </span>
+                  )}
+                  {userRating === 'not_relevant' && (
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1">
+                      <ThumbsDown className="w-2.5 h-2.5 fill-rose-300" /> Not Relevant
+                    </span>
+                  )}
+                  {!userRating && boost > 5 && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
+                      <Sparkles className="w-2.5 h-2.5" /> AI Recommended (+{boost}%)
+                    </span>
+                  )}
                 </div>
 
                 {/* Scheme Name */}
@@ -446,6 +551,11 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
               </div>
 
               <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <SchemeFeedbackButton
+                  scheme={selectedSchemeForModal}
+                  variant="pill"
+                  showLabel={true}
+                />
                 <ReadAloudButton
                   scheme={selectedSchemeForModal}
                   language={language}
