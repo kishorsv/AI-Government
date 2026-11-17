@@ -11,7 +11,8 @@ import {
   Trash2, 
   Layers, 
   Edit3,
-  FileDown
+  FileDown,
+  Share2
 } from 'lucide-react';
 import { Language, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
@@ -19,6 +20,7 @@ import { UPDATES_DATABASE } from '../data/updatesData';
 import { TRANSLATIONS } from '../data/translations';
 import { ReadAloudButton } from './ReadAloudButton';
 import { exportSchemeToPDF } from '../utils/pdfExport';
+import { buildWhatsAppSchemeShareUrl } from '../utils/whatsappShare';
 import { useToast } from './Toast';
 import { SchemeFeedbackButton } from './SchemeFeedbackButton';
 
@@ -156,6 +158,18 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
                         <FileDown className="w-3 h-3 text-cyan-400" />
                         <span>PDF</span>
                       </button>
+                      <a
+                        href={buildWhatsAppSchemeShareUrl(scheme, language)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => showToast(t.whatsappShareOpened, scheme.name, 'success')}
+                        className="text-emerald-300 hover:text-emerald-200 flex items-center gap-1 transition-colors font-medium"
+                        title={t.shareWhatsApp}
+                        aria-label={`${t.shareWhatsApp}: ${scheme.name}`}
+                      >
+                        <Share2 className="w-3 h-3 text-emerald-400" />
+                        <span>{t.share}</span>
+                      </a>
                       <button
                         onClick={() => onConsultAI(`Explain ${scheme.name} and the checklist I need to prepare`)}
                         className="text-slate-300 hover:text-cyan-300 flex items-center gap-1"

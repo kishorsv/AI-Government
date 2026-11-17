@@ -29,7 +29,8 @@ import {
   Users,
   Maximize2,
   Minimize2,
-  ListChecks
+  ListChecks,
+  Share2
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Language, OfficialSource, Scheme, UserProfile } from '../types';
@@ -38,6 +39,7 @@ import { TRANSLATIONS } from '../data/translations';
 import { useToast } from './Toast';
 import { ReadAloudButton } from './ReadAloudButton';
 import { exportSchemeToPDF } from '../utils/pdfExport';
+import { buildWhatsAppSchemeShareUrl } from '../utils/whatsappShare';
 import { SchemeFeedbackButton } from './SchemeFeedbackButton';
 import { useSchemeFeedback } from '../context/FeedbackContext';
 
@@ -634,13 +636,13 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                   <span className="text-[10px] text-slate-500">Verified: {scheme.officialSource.lastVerifiedDate}</span>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedSchemeForModal(scheme);
                     }}
-                    className="flex-1 min-w-[90px] py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white text-xs font-bold flex items-center justify-center gap-1 transition-colors border border-white/10"
+                    className="flex-1 min-w-[96px] py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white text-xs font-bold flex items-center justify-center gap-1 transition-colors border border-white/10"
                   >
                     <span>Full Details</span>
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -672,6 +674,21 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                     <FileDown className="w-3.5 h-3.5" />
                     <span className="text-[11px]">PDF</span>
                   </button>
+                  <a
+                    href={buildWhatsAppSchemeShareUrl(scheme, language)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      showToast(t.whatsappShareOpened, scheme.name, 'success');
+                    }}
+                    className="py-2 px-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1 transition-all"
+                    title={t.shareWhatsApp}
+                    aria-label={`${t.shareWhatsApp}: ${scheme.name}`}
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span className="text-[11px]">{t.share}</span>
+                  </a>
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -749,6 +766,18 @@ export const SchemeFinder: React.FC<SchemeFinderProps> = ({
                   <FileDown className="w-4 h-4" />
                   <span>{t.exportPDF}</span>
                 </button>
+                <a
+                  href={buildWhatsAppSchemeShareUrl(selectedSchemeForModal, language)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => showToast(t.whatsappShareOpened, selectedSchemeForModal.name, 'success')}
+                  className="py-2 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                  title={t.shareWhatsApp}
+                  aria-label={`${t.shareWhatsApp}: ${selectedSchemeForModal.name}`}
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>{t.share}</span>
+                </a>
                 <button
                   onClick={() => setSelectedSchemeForModal(null)}
                   className="p-2 rounded-xl bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 transition-colors"

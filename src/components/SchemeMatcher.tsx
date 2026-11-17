@@ -14,13 +14,15 @@ import {
   Info,
   FileDown,
   ThumbsUp,
-  ThumbsDown
+  ThumbsDown,
+  Share2
 } from 'lucide-react';
 import { Language, OfficialSource, Scheme, SchemeMatchResult, UserProfile } from '../types';
 import { SCHEMES_DATABASE } from '../data/schemesData';
 import { TRANSLATIONS } from '../data/translations';
 import { ReadAloudButton } from './ReadAloudButton';
 import { exportSchemeToPDF } from '../utils/pdfExport';
+import { buildWhatsAppSchemeShareUrl } from '../utils/whatsappShare';
 import { useToast } from './Toast';
 import { SchemeFeedbackButton } from './SchemeFeedbackButton';
 import { useSchemeFeedback } from '../context/FeedbackContext';
@@ -448,6 +450,18 @@ export const SchemeMatcher: React.FC<SchemeMatcherProps> = ({
                         <FileDown className="w-3.5 h-3.5" />
                         <span>PDF</span>
                       </button>
+                      <a
+                        href={buildWhatsAppSchemeShareUrl(scheme, language)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => showToast(t.whatsappShareOpened, scheme.name, 'success')}
+                        className="py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm"
+                        title={t.shareWhatsApp}
+                        aria-label={`${t.shareWhatsApp}: ${scheme.name}`}
+                      >
+                        <Share2 className="w-3.5 h-3.5" />
+                        <span>{t.share}</span>
+                      </a>
                       <button
                         onClick={() => onConsultAI(`Explain why ${scheme.name} may be relevant for my profile (${profileForm.occupation || 'citizen'} in ${profileForm.state || 'India'})`)}
                         className="px-4 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/25 text-xs font-bold flex items-center gap-1.5 transition-colors"

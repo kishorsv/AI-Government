@@ -38,7 +38,6 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { SourceDrawer } from './components/SourceDrawer';
 import { VoiceModal } from './components/VoiceModal';
 import { Footer } from './components/Footer';
-import { CustomCursor } from './components/CustomCursor';
 import { ScrollProgress } from './components/ScrollProgress';
 import { ToastProvider, useToast } from './components/Toast';
 import { SpeechProvider } from './context/SpeechContext';
@@ -147,9 +146,6 @@ function AppContent() {
       
       {/* Scroll Progress Indicator */}
       <ScrollProgress />
-
-      {/* Custom Mouse Cursor */}
-      {!reducedMotion && <CustomCursor />}
 
       {/* Atmospheric Background Glows */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
