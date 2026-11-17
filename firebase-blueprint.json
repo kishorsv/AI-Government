@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized government resource intelligence administrator identity",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "UserPublic": {
+      "title": "UserPublic",
+      "description": "Non-PII public citizen workspace record and role marker",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["citizen", "admin"] },
+        "preferredLanguage": { "type": "string", "enum": ["en", "hi", "kn", "ta", "te", "ml"] },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Isolated PII citizen demographic profile and saved scheme IDs",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "age": { "type": "number" },
+        "gender": { "type": "string", "maxLength": 40 },
+        "education": { "type": "string", "maxLength": 80 },
+        "occupation": { "type": "string", "maxLength": 80 },
+        "annualIncome": { "type": "number" },
+        "category": { "type": "string", "maxLength": 40 },
+        "state": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 80 },
+        "isStudent": { "type": "boolean" },
+        "isFarmer": { "type": "boolean" },
+        "hasDisability": { "type": "boolean" },
+        "ownsLand": { "type": "boolean" },
+        "savedSchemeIds": { "type": "array", "description": "Bounded <= 50 scheme IDs" },
+        "declaredDocuments": { "type": "array", "description": "Bounded <= 25 document names" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "age", "annualIncome", "savedSchemeIds", "updatedAt"]
+    },
+    "CivicReport": {
+      "title": "CivicReport",
+      "description": "CivicPulse geo-tagged infrastructure report or AI hotspot advisory",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "category": {
+          "type": "string",
+          "enum": ["water_leakage", "road_pothole", "drainage_blockage", "streetlight_failure", "waste_management", "service_interruption"]
+        },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "address": { "type": "string", "maxLength": 300 },
+        "district": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "sourceType": { "type": "string", "enum": ["citizen_unverified", "verified", "ai_prediction"] },
+        "status": {
+          "type": "string",
+          "enum": ["reported", "under_review", "in_progress", "resolved", "reassessment_requested", "closed_verified"]
+        },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "imagePreview": { "type": "string", "maxLength": 180000 },
+        "duplicateClusterId": { "type": "string", "maxLength": 100 },
+        "aiClassification": { "type": "string", "maxLength": 400 },
+        "aiPriorityScore": { "type": "number" },
+        "isRecurring": { "type": "boolean" },
+        "jurisdictionAuthority": { "type": "string", "maxLength": 160 },
+        "upvoteCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "title", "description", "category", "severity", "lat", "lng",
+        "address", "district", "state", "sourceType", "status", "visibility",
+        "upvoteCount", "createdAt", "updatedAt"
+      ]
+    },
+    "CivicTimelineEntry": {
+      "title": "CivicTimelineEntry",
+      "description": "Timestamped ResolutionProof log entry inside a civic report",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "reportVisibility": { "type": "string", "enum": ["public"] },
+        "actionType": {
+          "type": "string",
+          "enum": ["reported", "evidence_added", "status_update", "reassessment_requested", "citizen_feedback"]
+        },
+        "note": { "type": "string", "maxLength": 1000 },
+        "photoPreview": { "type": "string", "maxLength": 180000 },
+        "statusAfter": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportId", "uid", "authorName", "reportVisibility", "actionType", "note", "createdAt"]
+    },
+    "ComplaintRecord": {
+      "title": "ComplaintRecord",
+      "description": "One-Problem-to-Action & ResolutionProof citizen complaint tracking record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "trackingId": { "type": "string", "maxLength": 40, "pattern": "^GNX-[A-Z0-9\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "locationText": { "type": "string", "maxLength": 250 },
+        "district": { "type": "string", "maxLength": 80 },
+        "state": { "type": "string", "maxLength": 80 },
+        "jurisdictionAuthority": { "type": "string", "maxLength": 200 },
+        "officialPortalUrl": { "type": "string", "maxLength": 300 },
+        "submissionMode": { "type": "string", "enum": ["citizen_draft", "external_portal_redirected"] },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "ready_for_portal", "redirected_to_portal", "evidence_uploaded", "reassessment_requested", "resolved_confirmed"]
+        },
+        "beforePhoto": { "type": "string", "maxLength": 180000 },
+        "afterPhoto": { "type": "string", "maxLength": 180000 },
+        "citizenRating": { "type": "number" },
+        "citizenFeedback": { "type": "string", "maxLength": 800 },
+        "reassessmentNote": { "type": "string", "maxLength": 800 },
+        "relatedReportId": { "type": "string", "maxLength": 128 },
+        "repeatCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "trackingId", "title", "category", "description", "jurisdictionAuthority",
+        "officialPortalUrl", "submissionMode", "status", "repeatCount", "createdAt", "updatedAt"
+      ]
+    },
+    "ComplaintHistoryEntry": {
+      "title": "ComplaintHistoryEntry",
+      "description": "Timestamped audit event for a citizen complaint",
+      "type": "object",
+      "properties": {
+        "complaintId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventTitle": { "type": "string", "maxLength": 140 },
+        "details": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["complaintId", "uid", "eventTitle", "details", "createdAt"]
+    },
+    "SchemeFeedback": {
+      "title": "SchemeFeedback",
+      "description": "Citizen relevance rating for discovered schemes",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "schemeId": { "type": "string", "maxLength": 100 },
+        "schemeName": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "string", "enum": ["up", "down"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "schemeId", "schemeName", "category", "rating", "createdAt", "updatedAt"]
+    },
+    "DocumentAssessment": {
+      "title": "DocumentAssessment",
+      "description": "Document Readiness Intelligence assessment summary (non-raw-file metadata)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "identifiedDocumentType": { "type": "string", "maxLength": 160 },
+        "issuingAuthority": { "type": "string", "maxLength": 160 },
+        "readinessScore": { "type": "number" },
+        "expiryDate": { "type": "string", "maxLength": 80 },
+        "missingFields": { "type": "array", "description": "Bounded <= 20 strings" },
+        "checklist": { "type": "array", "description": "Bounded <= 20 strings" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fileName", "identifiedDocumentType", "issuingAuthority", "readinessScore", "missingFields", "checklist", "createdAt"]
+    },
+    "AIConversation": {
+      "title": "AIConversation",
+      "description": "Citizen AI assistant conversation thread metadata",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "language": { "type": "string", "enum": ["en", "hi", "kn", "ta", "te", "ml"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "language", "createdAt", "updatedAt"]
+    },
+    "AIConversationMessage": {
+      "title": "AIConversationMessage",
+      "description": "Individual message in a citizen AI conversation thread",
+      "type": "object",
+      "properties": {
+        "convId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sender": { "type": "string", "enum": ["user", "assistant"] },
+        "text": { "type": "string", "maxLength": 8000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["convId", "uid", "sender", "text", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Citizen alert for scheme updates, document expiry, or complaint milestones",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "body": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "enum": ["scheme_update", "complaint_update", "civic_alert", "document_expiry"] },
+        "isRead": { "type": "boolean" },
+        "linkUrl": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "body", "category", "isRead", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted role lookup table for platform administrators"
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserPublic" },
+      "description": "Non-PII citizen account summary"
+    },
+    "/users/{uid}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Split collection isolating sensitive citizen profile PII and bookmarks"
+    },
+    "/civicReports/{reportId}": {
+      "schema": { "$ref": "#/entities/CivicReport" },
+      "description": "CivicPulse public infrastructure issue reports and AI predictions"
+    },
+    "/civicReports/{reportId}/timeline/{entryId}": {
+      "schema": { "$ref": "#/entities/CivicTimelineEntry" },
+      "description": "Timestamped ResolutionProof timeline and evidence log for civic reports"
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/ComplaintRecord" },
+      "description": "Private citizen grievance tracking and ResolutionProof records"
+    },
+    "/complaints/{complaintId}/history/{eventId}": {
+      "schema": { "$ref": "#/entities/ComplaintHistoryEntry" },
+      "description": "Audit log of complaint status and reassessment events"
+    },
+    "/schemeFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/SchemeFeedback" },
+      "description": "Citizen feedback on scheme discovery relevance"
+    },
+    "/documentAssessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/DocumentAssessment" },
+      "description": "Document Readiness Intelligence assessment history"
+    },
+    "/aiConversations/{convId}": {
+      "schema": { "$ref": "#/entities/AIConversation" },
+      "description": "Saved citizen AI conversation threads"
+    },
+    "/aiConversations/{convId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/AIConversationMessage" },
+      "description": "Messages inside an AI conversation thread"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User-scoped notifications and reminders"
+    }
+  }
+}

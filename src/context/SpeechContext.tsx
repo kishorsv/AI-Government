@@ -1,13 +1,19 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { Language, Scheme } from '../types';
-import { formatSchemeForSpeech, getBestVoiceForLanguage, isSpeechSynthesisSupported } from '../utils/speech';
+import {
+  formatSchemeForSpeech,
+  getBcp47ForLanguage,
+  getBestVoiceForLanguage,
+  isSpeechSynthesisSupported,
+  playNeuralTTS,
+} from '../utils/speech';
 import { useToast } from '../components/Toast';
 
 interface SpeechContextType {
   currentSpeakingId: string | null;
   isPlaying: boolean;
   speakScheme: (scheme: Scheme, language: Language, customId?: string) => void;
-  speakText: (id: string, text: string, language: Language) => void;
+  speakText: (id: string, text: string, language: Language, useNeural?: boolean) => void;
   stopSpeaking: () => void;
   isSpeaking: (id: string) => boolean;
 }
@@ -17,26 +23,32 @@ const SpeechContext = createContext<SpeechContextType | undefined>(undefined);
 export const SpeechProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [currentSpeakingId, setCurrentSpeakingId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const neuralAudioRef = useRef<HTMLAudioElement | null>(null);
   const { showToast } = useToast();
 
   const stopSpeaking = useCallback(() => {
     if (isSpeechSynthesisSupported()) {
       window.speechSynthesis.cancel();
     }
+    if (neuralAudioRef.current) {
+      neuralAudioRef.current.pause();
+      neuralAudioRef.current = null;
+    }
     setCurrentSpeakingId(null);
     setIsPlaying(false);
   }, []);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (isSpeechSynthesisSupported()) {
         window.speechSynthesis.cancel();
       }
+      if (neuralAudioRef.current) {
+        neuralAudioRef.current.pause();
+      }
     };
   }, []);
 
-  // Ensure voices are loaded
   useEffect(() => {
     if (isSpeechSynthesisSupported()) {
       const handleVoicesChanged = () => {
@@ -50,23 +62,53 @@ export const SpeechProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   }, []);
 
   const speakText = useCallback(
-    (id: string, text: string, language: Language) => {
-      if (!isSpeechSynthesisSupported()) {
-        showToast('Web Speech API is not supported in this browser.', undefined, 'warning');
-        return;
-      }
-
-      // If already speaking this item, toggle stop
+    (id: string, text: string, language: Language, useNeural = false) => {
       if (currentSpeakingId === id && isPlaying) {
         stopSpeaking();
         return;
       }
 
-      // Stop any existing speech
-      window.speechSynthesis.cancel();
+      stopSpeaking();
+
+      if (useNeural) {
+        setCurrentSpeakingId(id);
+        setIsPlaying(true);
+        playNeuralTTS(text, language)
+          .then((audio) => {
+            neuralAudioRef.current = audio;
+            audio.onended = () => {
+              setCurrentSpeakingId(null);
+              setIsPlaying(false);
+            };
+          })
+          .catch(() => {
+            // Fall back cleanly to browser Web Speech API if neural TTS key unavailable
+            setCurrentSpeakingId(null);
+            setIsPlaying(false);
+            if (isSpeechSynthesisSupported()) {
+              const utt = new SpeechSynthesisUtterance(text);
+              utt.lang = getBcp47ForLanguage(language);
+              utt.onstart = () => {
+                setCurrentSpeakingId(id);
+                setIsPlaying(true);
+              };
+              utt.onend = () => {
+                setCurrentSpeakingId(null);
+                setIsPlaying(false);
+              };
+              window.speechSynthesis.speak(utt);
+            }
+          });
+        return;
+      }
+
+      if (!isSpeechSynthesisSupported()) {
+        showToast('Speech playback is not supported in this browser.', undefined, 'warning');
+        return;
+      }
 
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'hi' ? 'hi-IN' : language === 'kn' ? 'kn-IN' : 'en-IN';
+      utterance.lang = getBcp47ForLanguage(language);
       utterance.rate = 0.95;
       utterance.pitch = 1.0;
 
@@ -111,9 +153,7 @@ export const SpeechProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   );
 
   const isSpeaking = useCallback(
-    (id: string) => {
-      return currentSpeakingId === id && isPlaying;
-    },
+    (id: string) => currentSpeakingId === id && isPlaying,
     [currentSpeakingId, isPlaying]
   );
 
@@ -135,8 +175,6 @@ export const SpeechProvider: React.FC<{ children: ReactNode }> = ({ children }) 
 
 export const useSpeech = (): SpeechContextType => {
   const context = useContext(SpeechContext);
-  if (!context) {
-    throw new Error('useSpeech must be used within a SpeechProvider');
-  }
+  if (!context) throw new Error('useSpeech must be used within a SpeechProvider');
   return context;
 };

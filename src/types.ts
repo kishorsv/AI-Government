@@ -1,4 +1,22 @@
-export type Language = 'en' | 'hi' | 'kn';
+export type Language = 'en' | 'hi' | 'kn' | 'ta' | 'te' | 'ml';
+
+export type ActiveTab =
+  | 'home'
+  | 'assistant'
+  | 'action-agent'
+  | 'civicpulse'
+  | 'resolution'
+  | 'schemes'
+  | 'matcher'
+  | 'services'
+  | 'offices'
+  | 'map'
+  | 'data'
+  | 'document'
+  | 'directory'
+  | 'updates'
+  | 'dashboard'
+  | 'admin';
 
 export interface OfficialSource {
   title: string;
@@ -17,7 +35,15 @@ export interface Scheme {
   hindiName?: string;
   kannadaName?: string;
   shortDescription: string;
-  category: 'Agriculture' | 'Education' | 'Health' | 'Housing' | 'Financial & Social Welfare' | 'Skill & Employment' | 'Women & Child' | 'Business & MSME';
+  category:
+    | 'Agriculture'
+    | 'Education'
+    | 'Health'
+    | 'Housing'
+    | 'Financial & Social Welfare'
+    | 'Skill & Employment'
+    | 'Women & Child'
+    | 'Business & MSME';
   level: 'Central' | 'State';
   applicableState?: string;
   ministry: string;
@@ -49,7 +75,19 @@ export interface Scheme {
 export interface ServiceItem {
   id: string;
   title: string;
-  category: 'Identity' | 'Education' | 'Employment' | 'Transport' | 'Agriculture' | 'Health' | 'Housing' | 'Business' | 'Social Welfare' | 'Certificates' | 'Tax' | 'Legal';
+  category:
+    | 'Identity'
+    | 'Education'
+    | 'Employment'
+    | 'Transport'
+    | 'Agriculture'
+    | 'Health'
+    | 'Housing'
+    | 'Business'
+    | 'Social Welfare'
+    | 'Certificates'
+    | 'Tax'
+    | 'Legal';
   department: string;
   description: string;
   mode: 'Online (100%)' | 'Online Application + Biometrics' | 'Physical Counter' | 'DigiLocker Integrated';
@@ -66,7 +104,14 @@ export interface ServiceItem {
 export interface GovernmentOffice {
   id: string;
   name: string;
-  type: 'RTO' | 'Passport Seva Kendra' | 'Aadhaar Seva Kendra' | 'Tehsildar / Taluk Office' | 'Sub-Registrar' | 'District Collectorate' | 'Post Office Seva';
+  type:
+    | 'RTO'
+    | 'Passport Seva Kendra'
+    | 'Aadhaar Seva Kendra'
+    | 'Tehsildar / Taluk Office'
+    | 'Sub-Registrar'
+    | 'District Collectorate'
+    | 'Post Office Seva';
   city: string;
   district: string;
   state: string;
@@ -129,6 +174,7 @@ export interface UserProfile {
   isFarmer: boolean;
   hasDisability: boolean;
   ownsLand: boolean;
+  declaredDocuments?: string[];
 }
 
 export interface SchemeMatchResult {
@@ -137,6 +183,12 @@ export interface SchemeMatchResult {
   matchLevel: 'STRONG' | 'CONDITIONAL' | 'INSUFFICIENT_INFO';
   matchedReasons: string[];
   missingOrUnverifiedCriteria: string[];
+  missingDocuments?: string[];
+}
+
+export interface GroundingLink {
+  title: string;
+  uri: string;
 }
 
 export interface AIChatMessage {
@@ -156,6 +208,7 @@ export interface AIChatMessage {
     caveatsAndDisclaimer: string;
   };
   sources?: OfficialSource[];
+  groundingLinks?: GroundingLink[];
   suggestedQuestions?: string[];
   isThinking?: boolean;
 }
@@ -164,9 +217,15 @@ export interface DocumentAnalysisResult {
   fileName: string;
   identifiedDocumentType: string;
   issuingAuthority: string;
+  documentCategory?: string;
+  expiryDate?: string;
+  isExpiredOrExpiringSoon?: boolean;
+  readinessScore?: number;
   visibleExtractedFields: { [key: string]: string };
   keyClausesExplained: { clause: string; simpleExplanation: string }[];
   potentialIssuesOrMissingFields: string[];
+  documentChecklist?: string[];
+  personalizedInstructions?: string[];
   recommendedQuestionsToAskAuthority: string[];
   officialVerificationPortal: string;
   disclaimer: string;
@@ -191,4 +250,162 @@ export interface SchemeFeedbackEntry {
   timestamp: string;
   category: string;
   tags: string[];
+}
+
+// -------- GOVAI NEXUS New Innovation Module Types --------
+
+export type CivicCategory =
+  | 'water_leakage'
+  | 'road_pothole'
+  | 'drainage_blockage'
+  | 'streetlight_failure'
+  | 'waste_management'
+  | 'service_interruption';
+
+export type CivicSeverity = 'low' | 'medium' | 'high' | 'critical';
+
+export type CivicSourceType = 'citizen_unverified' | 'verified' | 'ai_prediction';
+
+export type CivicStatus =
+  | 'reported'
+  | 'under_review'
+  | 'in_progress'
+  | 'resolved'
+  | 'reassessment_requested'
+  | 'closed_verified';
+
+export interface CivicReport {
+  id: string;
+  uid: string;
+  reporterName?: string;
+  title: string;
+  description: string;
+  category: CivicCategory;
+  severity: CivicSeverity;
+  lat: number;
+  lng: number;
+  address: string;
+  district: string;
+  state: string;
+  sourceType: CivicSourceType;
+  status: CivicStatus;
+  visibility: 'public';
+  imagePreview?: string;
+  duplicateClusterId?: string;
+  aiClassification?: string;
+  aiPriorityScore?: number;
+  isRecurring?: boolean;
+  jurisdictionAuthority?: string;
+  upvoteCount: number;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+export interface CivicTimelineEntry {
+  id: string;
+  reportId: string;
+  uid: string;
+  authorName: string;
+  reportVisibility: 'public';
+  actionType: 'reported' | 'evidence_added' | 'status_update' | 'reassessment_requested' | 'citizen_feedback';
+  note: string;
+  photoPreview?: string;
+  statusAfter?: string;
+  createdAt?: any;
+}
+
+export type ComplaintStatus =
+  | 'draft'
+  | 'ready_for_portal'
+  | 'redirected_to_portal'
+  | 'evidence_uploaded'
+  | 'reassessment_requested'
+  | 'resolved_confirmed';
+
+export interface ComplaintRecord {
+  id: string;
+  uid: string;
+  trackingId: string;
+  title: string;
+  category: string;
+  description: string;
+  locationText?: string;
+  district?: string;
+  state?: string;
+  jurisdictionAuthority: string;
+  officialPortalUrl: string;
+  submissionMode: 'citizen_draft' | 'external_portal_redirected';
+  status: ComplaintStatus;
+  beforePhoto?: string;
+  afterPhoto?: string;
+  citizenRating?: number;
+  citizenFeedback?: string;
+  reassessmentNote?: string;
+  relatedReportId?: string;
+  repeatCount: number;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+export interface ComplaintHistoryEntry {
+  id: string;
+  complaintId: string;
+  uid: string;
+  eventTitle: string;
+  details: string;
+  createdAt?: any;
+}
+
+export interface ActionPlanResult {
+  problemSummary: string;
+  issueCategory: string;
+  severity: CivicSeverity;
+  possibleDuplicateHint: string;
+  recommendedJurisdiction: string;
+  authorityLookup: {
+    department: string;
+    officerRole: string;
+    escalationBody: string;
+  };
+  draftComplaint: {
+    subject: string;
+    body: string;
+  };
+  officialSubmissionPortal: {
+    name: string;
+    url: string;
+    integrationType: 'EXTERNAL_PORTAL_REDIRECT';
+  };
+  evidenceChecklist: string[];
+  actionSteps: {
+    stepNumber: number;
+    title: string;
+    description: string;
+    completed?: boolean;
+  }[];
+  requiresCitizenConfirmation: true;
+  disclaimer: string;
+}
+
+export interface AppNotification {
+  id: string;
+  uid: string;
+  title: string;
+  body: string;
+  category: 'scheme_update' | 'complaint_update' | 'civic_alert' | 'document_expiry';
+  isRead: boolean;
+  linkUrl?: string;
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+export interface OfficialPortalIntegration {
+  id: string;
+  name: string;
+  shortName: string;
+  url: string;
+  domain: string;
+  purpose: string;
+  integrationMode: 'VERIFIED_EXTERNAL_PORTAL' | 'OPEN_DATA_LINK' | 'AI_ASSISTED_BRIDGE';
+  statusNote: string;
 }

@@ -1,6 +1,18 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+} from 'firebase/firestore';
 import { Scheme, SchemeFeedbackEntry, SchemeRating } from '../types';
 import { useToast } from '../components/Toast';
+import { useAuth } from './AuthContext';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 
 interface FeedbackContextType {
   feedbackMap: Record<string, SchemeFeedbackEntry>;
@@ -8,7 +20,10 @@ interface FeedbackContextType {
   getSchemeRating: (schemeId: string) => SchemeRating | null;
   clearFeedback: (schemeId?: string) => void;
   getRecommendationBoost: (scheme: Scheme) => number;
-  getPersonalizedMatchScore: (scheme: Scheme, baseScore: number) => {
+  getPersonalizedMatchScore: (
+    scheme: Scheme,
+    baseScore: number
+  ) => {
     score: number;
     boost: number;
     boostReason?: string;
@@ -26,40 +41,96 @@ export const FeedbackProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [feedbackMap, setFeedbackMap] = useState<Record<string, SchemeFeedbackEntry>>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved);
-      }
-    } catch (e) {
-      console.warn('Failed to load feedback from localStorage:', e);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // Ignore parse issues
     }
     return {};
   });
 
   const { showToast } = useToast();
+  const { user, authReady } = useAuth();
 
-  // Persist to localStorage whenever feedbackMap changes
+  // Sync from Firestore when user signs in
+  useEffect(() => {
+    if (!authReady || !user) return;
+    let active = true;
+    const path = 'schemeFeedback';
+    (async () => {
+      try {
+        const q = query(collection(db, path), where('uid', '==', user.uid));
+        const snap = await getDocs(q);
+        if (!active) return;
+        const remoteMap: Record<string, SchemeFeedbackEntry> = {};
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          remoteMap[d.schemeId] = {
+            schemeId: d.schemeId,
+            schemeName: d.schemeName,
+            rating: d.rating === 'up' ? 'relevant' : 'not_relevant',
+            timestamp: new Date().toISOString(),
+            category: d.category,
+            tags: [],
+          };
+        });
+        if (Object.keys(remoteMap).length > 0) {
+          setFeedbackMap((prev) => ({ ...prev, ...remoteMap }));
+        }
+      } catch (err) {
+        console.warn('Scheme feedback remote sync warning:', err);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [authReady, user]);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(feedbackMap));
-    } catch (e) {
-      console.warn('Failed to save feedback to localStorage:', e);
+    } catch {
+      // Ignore storage errors
     }
   }, [feedbackMap]);
+
+  const persistRemoteRating = useCallback(
+    async (scheme: Scheme, rating: SchemeRating | null) => {
+      if (!user || !user.emailVerified) return;
+      const docId = `${user.uid}_${scheme.id}`.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120);
+      const path = `schemeFeedback/${docId}`;
+      try {
+        if (!rating) {
+          await deleteDoc(doc(db, 'schemeFeedback', docId));
+          return;
+        }
+        await setDoc(doc(db, 'schemeFeedback', docId), {
+          uid: user.uid,
+          schemeId: scheme.id.slice(0, 100),
+          schemeName: scheme.name.slice(0, 200),
+          category: scheme.category.slice(0, 80),
+          rating: rating === 'relevant' ? 'up' : 'down',
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      }
+    },
+    [user]
+  );
 
   const rateScheme = useCallback(
     (scheme: Scheme, rating: SchemeRating) => {
       setFeedbackMap((prev) => {
         const current = prev[scheme.id];
-
-        // If clicking the same rating, toggle it off (clear rating)
         if (current && current.rating === rating) {
           const next = { ...prev };
           delete next[scheme.id];
           showToast('Feedback removed', scheme.name, 'info');
+          void persistRemoteRating(scheme, null);
           return next;
         }
 
-        // Otherwise set or update the rating
         const updatedEntry: SchemeFeedbackEntry = {
           schemeId: scheme.id,
           schemeName: scheme.name,
@@ -69,35 +140,30 @@ export const FeedbackProvider: React.FC<{ children: ReactNode }> = ({ children }
           tags: scheme.tags || [],
         };
 
-        const next = {
-          ...prev,
-          [scheme.id]: updatedEntry,
-        };
+        void persistRemoteRating(scheme, rating);
 
         if (rating === 'relevant') {
           showToast(
-            'Marked as relevant 👍',
-            'Your feedback helps refine and prioritize similar initiatives for you.',
+            'Marked as relevant',
+            'Your feedback helps refine and prioritize similar initiatives.',
             'success'
           );
         } else {
           showToast(
-            'Marked as not relevant 👎',
+            'Marked as not relevant',
             'Recommendation score lowered for this initiative.',
             'info'
           );
         }
 
-        return next;
+        return { ...prev, [scheme.id]: updatedEntry };
       });
     },
-    [showToast]
+    [persistRemoteRating, showToast]
   );
 
   const getSchemeRating = useCallback(
-    (schemeId: string): SchemeRating | null => {
-      return feedbackMap[schemeId]?.rating || null;
-    },
+    (schemeId: string): SchemeRating | null => feedbackMap[schemeId]?.rating || null,
     [feedbackMap]
   );
 
@@ -116,40 +182,27 @@ export const FeedbackProvider: React.FC<{ children: ReactNode }> = ({ children }
     [showToast]
   );
 
-  /**
-   * Calculates recommendation boost based on direct rating, category affinity, and tag affinity.
-   */
   const getRecommendationBoost = useCallback(
     (scheme: Scheme): number => {
       const directRating = feedbackMap[scheme.id]?.rating;
       let boost = 0;
 
-      // 1. Direct feedback impact
-      if (directRating === 'relevant') {
-        boost += 20;
-      } else if (directRating === 'not_relevant') {
-        boost -= 30;
-      }
+      if (directRating === 'relevant') boost += 20;
+      else if (directRating === 'not_relevant') boost -= 30;
 
-      // 2. Category affinity learned from citizen ratings
       const allEntries: SchemeFeedbackEntry[] = Object.values(feedbackMap);
       const categoryRatings = allEntries.filter((e) => e.category === scheme.category);
       if (categoryRatings.length > 0) {
-        const positiveCategoryCount = categoryRatings.filter((e) => e.rating === 'relevant').length;
-        const negativeCategoryCount = categoryRatings.filter((e) => e.rating === 'not_relevant').length;
-        const netCategoryAffinity = positiveCategoryCount - negativeCategoryCount;
-
-        // Add proportional category boost (+3 to +12) or penalty (-3 to -12)
-        boost += Math.max(-12, Math.min(12, netCategoryAffinity * 4));
+        const pos = categoryRatings.filter((e) => e.rating === 'relevant').length;
+        const neg = categoryRatings.filter((e) => e.rating === 'not_relevant').length;
+        boost += Math.max(-12, Math.min(12, (pos - neg) * 4));
       }
 
-      // 3. Tag affinity
       if (scheme.tags && scheme.tags.length > 0) {
         let tagMatches = 0;
         allEntries.forEach((entry) => {
           if (entry.rating === 'relevant' && entry.tags) {
-            const shared = entry.tags.filter((t) => scheme.tags.includes(t));
-            tagMatches += shared.length;
+            tagMatches += entry.tags.filter((t) => scheme.tags.includes(t)).length;
           }
         });
         boost += Math.min(8, tagMatches * 2);
@@ -160,22 +213,15 @@ export const FeedbackProvider: React.FC<{ children: ReactNode }> = ({ children }
     [feedbackMap]
   );
 
-  /**
-   * Computes personalized match score combining base score with recommendation feedback boost.
-   */
   const getPersonalizedMatchScore = useCallback(
     (scheme: Scheme, baseScore: number) => {
       const boost = getRecommendationBoost(scheme);
       const directRating = feedbackMap[scheme.id]?.rating;
       let boostReason: string | undefined;
 
-      if (directRating === 'relevant') {
-        boostReason = 'Marked relevant by you (+20%)';
-      } else if (directRating === 'not_relevant') {
-        boostReason = 'Marked not relevant (-30%)';
-      } else if (boost > 5) {
-        boostReason = 'Recommended based on your rated interests';
-      }
+      if (directRating === 'relevant') boostReason = 'Marked relevant by you (+20%)';
+      else if (directRating === 'not_relevant') boostReason = 'Marked not relevant (-30%)';
+      else if (boost > 5) boostReason = 'Recommended based on your rated interests';
 
       const score = Math.max(5, Math.min(99, baseScore + boost));
       return { score, boost, boostReason };
@@ -209,8 +255,6 @@ export const FeedbackProvider: React.FC<{ children: ReactNode }> = ({ children }
 
 export const useSchemeFeedback = (): FeedbackContextType => {
   const context = useContext(FeedbackContext);
-  if (!context) {
-    throw new Error('useSchemeFeedback must be used within a FeedbackProvider');
-  }
+  if (!context) throw new Error('useSchemeFeedback must be used within a FeedbackProvider');
   return context;
 };

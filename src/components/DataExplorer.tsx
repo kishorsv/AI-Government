@@ -50,16 +50,22 @@ export const DataExplorer: React.FC<DataExplorerProps> = ({ language, onConsultA
         body: JSON.stringify({ datasetId: currentDataset.id }),
       });
       const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || 'Dataset analysis request failed.');
+      }
       setAiAnalysis({
         summary: data.summary,
         keyTrends: data.keyTrends,
         civicImpact: data.civicImpact,
       });
-    } catch (e) {
+    } catch (err) {
       setAiAnalysis({
-        summary: currentDataset.summaryInsights.join(' '),
+        summary:
+          err instanceof Error
+            ? `Analysis unavailable: ${err.message}`
+            : 'Unable to complete AI dataset analysis right now.',
         keyTrends: currentDataset.summaryInsights,
-        civicImpact: 'Indicates massive civic participation and transparent public welfare delivery.',
+        civicImpact: 'Viewing verified dataset milestones directly from repository records.',
       });
     } finally {
       setIsAnalyzing(false);

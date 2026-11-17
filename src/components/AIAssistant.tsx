@@ -1,42 +1,38 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Sparkles, 
-  Send, 
-  Mic, 
-  MicOff, 
-  Volume2, 
-  VolumeX, 
-  ExternalLink, 
-  ShieldCheck, 
-  CheckCircle, 
-  HelpCircle, 
-  FileText, 
-  Building2, 
-  BrainCircuit, 
-  RefreshCw, 
-  PlusCircle, 
-  MessageSquare, 
-  GraduationCap, 
-  Coins, 
-  Code2, 
-  Home, 
-  HeartPulse, 
+import {
+  Sparkles,
+  Send,
+  Mic,
+  Volume2,
+  VolumeX,
+  ExternalLink,
+  ShieldCheck,
+  CheckCircle,
+  Globe,
+  RefreshCw,
+  PlusCircle,
+  GraduationCap,
+  Coins,
+  Code2,
+  Home,
+  HeartPulse,
   Wheat,
-  Share2,
   Copy,
   Check,
   Bookmark,
   BookmarkCheck,
   ThumbsUp,
   ThumbsDown,
-  ChevronRight,
-  Info,
-  Layers
+  ArrowRightCircle,
 } from 'lucide-react';
+import { addDoc, collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { AIChatMessage, Language, OfficialSource, UserProfile } from '../types';
-import { TRANSLATIONS } from '../data/translations';
+import { getT } from '../data/translations';
 import { NeuralOrb } from './NeuralOrb';
 import { useToast } from './Toast';
+import { useSpeech } from '../context/SpeechContext';
+import { useAuth } from '../context/AuthContext';
+import { db } from '../lib/firebase';
 
 interface AIAssistantProps {
   language: Language;
@@ -44,6 +40,7 @@ interface AIAssistantProps {
   initialQuery?: string;
   onOpenSourceModal?: (source: OfficialSource) => void;
   onOpenVoiceModal?: () => void;
+  onLaunchActionAgent?: (problemText: string) => void;
 }
 
 export const AIAssistant: React.FC<AIAssistantProps> = ({
@@ -52,15 +49,18 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   initialQuery,
   onOpenSourceModal,
   onOpenVoiceModal,
+  onLaunchActionAgent,
 }) => {
-  const t = TRANSLATIONS[language];
+  const t = getT(language);
   const { showToast } = useToast();
+  const { speakText, isSpeaking, stopSpeaking } = useSpeech();
+  const { user, getIdToken } = useAuth();
 
   const [messages, setMessages] = useState<AIChatMessage[]>([
     {
       id: 'welcome-msg',
       sender: 'assistant',
-      text: `Namaste! I am your AI Government Assistant (GovAI). How can I help you navigate Indian central and state government schemes, services, eligibility criteria, or required certificates today?`,
+      text: `Namaste! I am GOVAI NEXUS Civic Intelligence. Ask me about Indian central and state welfare schemes, required documents, certificate processes, or toggle Web Grounding for live official portal references.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       suggestedQuestions: [
         'I am a college student in Karnataka. What government scholarships can I explore?',
@@ -73,7 +73,7 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
           title: 'National Government Services Portal of India',
           portalName: 'services.india.gov.in',
           url: 'https://services.india.gov.in',
-          domain: 'india.gov.in',
+          domain: 'services.india.gov.in',
           isVerifiedGovDomain: true,
           lastVerifiedDate: '2026-08-01',
           ministryOrDepartment: 'National Informatics Centre (NIC)',
@@ -85,52 +85,55 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
 
   const [inputPrompt, setInputPrompt] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [enableThinking, setEnableThinking] = useState(false);
-  const [activeSpeakingId, setActiveSpeakingId] = useState<string | null>(null);
+  const [enableSearchGrounding, setEnableSearchGrounding] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [feedbackState, setFeedbackState] = useState<{ [msgId: string]: 'up' | 'down' }>({});
   const [activeSourceContext, setActiveSourceContext] = useState<OfficialSource | null>(null);
+  const [conversationId, setConversationId] = useState<string>(() => `conv_${Date.now()}`);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isLoading]);
 
   useEffect(() => {
     if (initialQuery) {
-      handleSendMessage(initialQuery);
+      void handleSendMessage(initialQuery);
     }
   }, [initialQuery]);
 
-  const handleSpeakText = (msgId: string, text: string) => {
-    if ('speechSynthesis' in window) {
-      if (activeSpeakingId === msgId) {
-        window.speechSynthesis.cancel();
-        setActiveSpeakingId(null);
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'hi' ? 'hi-IN' : language === 'kn' ? 'kn-IN' : 'en-IN';
-      utterance.onend = () => setActiveSpeakingId(null);
-      utterance.onerror = () => setActiveSpeakingId(null);
-      setActiveSpeakingId(msgId);
-      window.speechSynthesis.speak(utterance);
-    } else {
-      showToast('Speech synthesis not supported in this browser', undefined, 'warning');
+  const persistMessage = async (sender: 'user' | 'assistant', text: string, threadId: string) => {
+    if (!user || !user.emailVerified) return;
+    try {
+      await setDoc(
+        doc(db, 'aiConversations', threadId),
+        {
+          uid: user.uid,
+          title: text.slice(0, 120) || 'GOVAI NEXUS Consultation',
+          language,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+      await addDoc(collection(db, 'aiConversations', threadId, 'messages'), {
+        convId: threadId,
+        uid: user.uid,
+        sender,
+        text: text.slice(0, 7800),
+        createdAt: serverTimestamp(),
+      });
+    } catch {
+      // Non-blocking audit persistence
     }
   };
 
   const handleCopyMessage = (msgId: string, text: string) => {
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
     setCopiedId(msgId);
-    showToast('Copied to clipboard', 'Response text saved', 'success');
+    showToast('Copied to clipboard', 'Guidance text copied', 'success');
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -139,22 +142,17 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
       const next = new Set(prev);
       if (next.has(msg.id)) {
         next.delete(msg.id);
-        showToast('Removed from Dashboard', undefined, 'info');
+        showToast('Removed bookmark', undefined, 'info');
       } else {
         next.add(msg.id);
-        showToast('Saved to Citizen Dashboard', msg.structuredCard?.schemeName || 'Consultation note saved', 'success');
+        showToast('Bookmarked in thread', msg.structuredCard?.schemeName || 'Guidance saved', 'success');
       }
       return next;
     });
   };
 
-  const handleFeedback = (msgId: string, type: 'up' | 'down') => {
-    setFeedbackState((prev) => ({ ...prev, [msgId]: type }));
-    showToast(type === 'up' ? 'Thank you for your feedback!' : 'Feedback noted. We will refine future answers.', undefined, 'info');
-  };
-
   const handleSendMessage = async (textToSend?: string) => {
-    const query = (textToSend || inputPrompt).trim();
+    const query = (textToSend ?? inputPrompt).trim();
     if (!query || isLoading) return;
 
     const userMsg: AIChatMessage = {
@@ -167,25 +165,29 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
     setMessages((prev) => [...prev, userMsg]);
     setInputPrompt('');
     setIsLoading(true);
+    void persistMessage('user', query, conversationId);
 
     try {
+      const idToken = await getIdToken();
       const response = await fetch('/api/gemini/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}),
+        },
         body: JSON.stringify({
           message: query,
           history: messages,
           language,
           userProfile,
-          enableThinking,
+          enableSearchGrounding,
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch AI response');
-      }
-
       const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || 'Failed to reach GOVAI NEXUS AI assistant');
+      }
 
       const assistantMsg: AIChatMessage = {
         id: `msg-resp-${Date.now()}`,
@@ -193,23 +195,28 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
         text: data.text,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         structuredCard: data.structuredCard,
+        groundingLinks: data.groundingLinks,
         sources: data.sources,
         suggestedQuestions: data.suggestedQuestions,
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
+      void persistMessage('assistant', data.text, conversationId);
+
       if (data.structuredCard?.officialSource) {
         setActiveSourceContext(data.structuredCard.officialSource);
       } else if (data.sources?.[0]) {
         setActiveSourceContext(data.sources[0]);
       }
     } catch (err: any) {
+      const errMsg = err?.message || 'Unable to process AI request right now.';
+      showToast('AI Assistant Error', errMsg, 'error');
       setMessages((prev) => [
         ...prev,
         {
           id: `msg-err-${Date.now()}`,
           sender: 'assistant',
-          text: `I apologize, but I encountered an error retrieving live verification for this query: ${err.message}. Please try again or check the verified schemes directly.`,
+          text: `Notice: ${errMsg}`,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -219,93 +226,102 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
   };
 
   const categoryChips = [
-    { label: 'Scholarships', icon: GraduationCap, query: 'I am a college student. What government scholarships can I explore in Karnataka or Central level?' },
-    { label: 'Financial Support', icon: Coins, query: 'What direct cash transfer and financial schemes exist for low-income families?' },
-    { label: 'Skill & Jobs', icon: Code2, query: 'What skill development training and allowances are available for graduates?' },
-    { label: 'Rooftop Solar & Housing', icon: Home, query: 'How does PM Surya Ghar solar rooftop subsidy and PMAY house construction work?' },
-    { label: 'Healthcare & ABHA', icon: HeartPulse, query: 'Explain Ayushman Bharat ₹5 Lakh health card coverage and how to get an ABHA ID.' },
-    { label: 'Agriculture & PM-KISAN', icon: Wheat, query: 'What are the eligibility conditions and mandatory e-KYC steps for PM-KISAN?' },
+    {
+      label: 'Scholarships',
+      icon: GraduationCap,
+      query: 'I am a college student. What government scholarships can I explore at Central and State levels?',
+    },
+    {
+      label: 'Financial Support',
+      icon: Coins,
+      query: 'What direct cash transfer and social security schemes exist for low-income families?',
+    },
+    {
+      label: 'Skill & Jobs',
+      icon: Code2,
+      query: 'What skill development training and allowances are available for young graduates?',
+    },
+    {
+      label: 'Solar & Housing',
+      icon: Home,
+      query: 'How does PM Surya Ghar solar rooftop subsidy and PMAY house construction work?',
+    },
+    {
+      label: 'Healthcare & ABHA',
+      icon: HeartPulse,
+      query: 'Explain Ayushman Bharat ₹5 Lakh health card coverage and how to generate an ABHA ID.',
+    },
+    {
+      label: 'Agriculture & PM-KISAN',
+      icon: Wheat,
+      query: 'What are the eligibility conditions and mandatory e-KYC steps for PM-KISAN?',
+    },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-6 py-4 sm:py-6 h-[calc(100vh-8.5rem)] min-h-[620px] flex flex-col">
-      {/* Top Banner Notice */}
-      <div className="mb-3 px-4 py-2 rounded-2xl bg-white/[0.03] border border-white/10 text-xs text-slate-300 flex items-center justify-between backdrop-blur-xl">
+      {/* Top Banner */}
+      <div className="mb-3 px-4 py-2 rounded-2xl frosted-glass text-xs text-slate-300 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span className="text-[11px] sm:text-xs">
-            {t.officialNotice}
-          </span>
+          <span className="text-[11px] sm:text-xs">{t.officialNotice}</span>
         </div>
-        <div className="hidden sm:flex items-center gap-2">
-          <span className="text-slate-500 text-[11px]">RAG Grounded:</span>
-          <span className="text-cyan-300 font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20">
+        <div className="hidden sm:flex items-center gap-2 shrink-0">
+          <span className="text-cyan-300 font-mono-data text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">
             india.gov.in · myscheme.gov.in
           </span>
         </div>
       </div>
 
-      {/* 3-Pane Ultra-Premium Layout */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden rounded-3xl bg-[#060D1E]/90 border border-white/10 shadow-2xl backdrop-blur-2xl">
-        
-        {/* LEFT PANE: History & Quick Topics (3 cols) */}
-        <div className="hidden lg:flex lg:col-span-3 flex-col border-r border-white/10 bg-slate-950/40 p-4 space-y-4 overflow-y-auto">
-          {/* New Chat Button */}
+      {/* 3-Pane Workspace */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden rounded-3xl frosted-glass-elevated">
+        {/* LEFT PANE */}
+        <div className="hidden lg:flex lg:col-span-3 flex-col border-r border-white/10 bg-slate-950/35 p-4 space-y-4 overflow-y-auto">
           <button
             onClick={() => {
+              stopSpeaking();
+              setConversationId(`conv_${Date.now()}`);
               setMessages([
                 {
                   id: `welcome-${Date.now()}`,
                   sender: 'assistant',
-                  text: 'New conversation started. How can I assist you with government services, schemes, or certificates today?',
+                  text: 'New GOVAI NEXUS conversation started. How can I assist you with schemes, certificates, or civic grievances today?',
                   timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                  sources: [
-                    {
-                      title: 'National Government Services Portal',
-                      portalName: 'services.india.gov.in',
-                      url: 'https://services.india.gov.in',
-                      domain: 'india.gov.in',
-                      isVerifiedGovDomain: true,
-                      lastVerifiedDate: '2026-08-01',
-                      ministryOrDepartment: 'NIC',
-                      verificationMethod: 'NIC_INDEXED',
-                    },
-                  ],
                 },
               ]);
             }}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.08] border border-white/10 text-xs font-bold text-white transition-all shadow-sm"
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 text-xs font-bold text-white transition-all cursor-pointer"
           >
             <PlusCircle className="w-4 h-4 text-cyan-400" />
             <span>New Conversation</span>
           </button>
 
-          {/* Reasoning / Thinking Mode Toggle */}
+          {/* Search Grounding Toggle */}
           <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 space-y-1.5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
-                <BrainCircuit className="w-3.5 h-3.5 text-amber-400" />
-                <span>Deep Reasoning</span>
+                <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                <span>Live Web Grounding</span>
               </div>
               <button
                 type="button"
-                onClick={() => setEnableThinking(!enableThinking)}
-                className={`w-8 h-4.5 flex items-center rounded-full p-0.5 transition-colors ${
-                  enableThinking ? 'bg-amber-500 justify-end' : 'bg-slate-700 justify-start'
+                onClick={() => setEnableSearchGrounding(!enableSearchGrounding)}
+                aria-label="Toggle Google Search Grounding"
+                className={`w-9 h-5 flex items-center rounded-full p-0.5 transition-colors cursor-pointer ${
+                  enableSearchGrounding ? 'bg-cyan-500 justify-end' : 'bg-slate-700 justify-start'
                 }`}
               >
-                <span className="w-3.5 h-3.5 rounded-full bg-white shadow-sm" />
+                <span className="w-4 h-4 rounded-full bg-white shadow-sm" />
               </button>
             </div>
-            <p className="text-[10px] text-slate-400 leading-tight">
-              Uses Gemini 2.5 Flash thinking for complex multi-rule statutory eligibility.
+            <p className="text-[11px] text-slate-400 leading-tight">
+              Fetches live official portal citations via Google Search Grounding for recent scheme deadlines.
             </p>
           </div>
 
-          {/* Quick Category Chips */}
           <div className="space-y-2">
             <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-              Explore by Category
+              Explore by Topic
             </span>
             <div className="flex flex-col gap-1.5">
               {categoryChips.map((chip, idx) => {
@@ -313,8 +329,8 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                 return (
                   <button
                     key={idx}
-                    onClick={() => handleSendMessage(chip.query)}
-                    className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-cyan-500/30 text-left text-xs text-slate-300 hover:text-cyan-200 transition-all"
+                    onClick={() => void handleSendMessage(chip.query)}
+                    className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 hover:border-cyan-500/30 text-left text-xs text-slate-300 hover:text-cyan-200 transition-all cursor-pointer"
                   >
                     <Icon className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                     <span className="truncate">{chip.label}</span>
@@ -323,48 +339,55 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
               })}
             </div>
           </div>
+
+          {onLaunchActionAgent && (
+            <button
+              onClick={() => onLaunchActionAgent(inputPrompt || 'I need help preparing an official civic grievance.')}
+              className="mt-auto w-full py-2.5 px-3 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-violet-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <ArrowRightCircle className="w-4 h-4" />
+              <span>Open Action Agent</span>
+            </button>
+          )}
         </div>
 
-        {/* CENTER PANE: Active Chat Thread (6 cols on lg) */}
-        <div className="lg:col-span-6 flex flex-col h-full bg-slate-950/20">
-          
-          {/* Messages Scroll Area */}
-          <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-6">
+        {/* CENTER PANE */}
+        <div className="lg:col-span-6 flex flex-col h-full bg-slate-950/15">
+          <div className="flex-1 p-4 sm:p-6 overflow-y-auto space-y-5">
             {messages.map((msg) => (
               <div
                 key={msg.id}
                 className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
               >
-                {/* Bubble Container */}
                 <div
-                  className={`max-w-[95%] sm:max-w-[88%] rounded-3xl p-4 sm:p-5 text-xs sm:text-sm leading-relaxed transition-all ${
+                  className={`max-w-[95%] sm:max-w-[90%] rounded-3xl p-4 sm:p-5 text-xs sm:text-sm leading-relaxed transition-all ${
                     msg.sender === 'user'
-                      ? 'bg-gradient-to-br from-cyan-600 to-blue-700 text-white rounded-br-md shadow-xl'
+                      ? 'bg-gradient-to-br from-cyan-600 to-blue-700 text-white preserve-white rounded-br-md shadow-xl'
                       : 'bg-[#081226]/90 border border-white/10 text-slate-200 rounded-bl-md shadow-2xl space-y-4'
                   }`}
                 >
-                  {/* Assistant Header */}
                   {msg.sender === 'assistant' && (
                     <div className="flex items-center justify-between border-b border-white/10 pb-2 mb-2">
                       <div className="flex items-center gap-2 text-xs font-bold text-cyan-300">
                         <div className="w-5 h-5 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center">
                           <Sparkles className="w-3 h-3 text-cyan-300" />
                         </div>
-                        <span>GovAI Civic Intelligence</span>
+                        <span>GOVAI NEXUS Intelligence</span>
                       </div>
 
-                      {/* Top Message Actions */}
                       <div className="flex items-center gap-1 text-slate-400">
                         <button
-                          onClick={() => handleSpeakText(msg.id, msg.text)}
-                          className={`p-1.5 rounded-lg hover:text-cyan-300 hover:bg-white/5 transition-colors ${activeSpeakingId === msg.id ? 'text-cyan-400 animate-pulse' : ''}`}
+                          onClick={() => speakText(msg.id, msg.text, language, true)}
+                          className={`p-1.5 rounded-lg hover:text-cyan-300 hover:bg-white/5 transition-colors cursor-pointer ${
+                            isSpeaking(msg.id) ? 'text-cyan-400' : ''
+                          }`}
                           title="Read aloud"
                         >
-                          {activeSpeakingId === msg.id ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                          {isSpeaking(msg.id) ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                         </button>
                         <button
                           onClick={() => handleCopyMessage(msg.id, msg.text)}
-                          className="p-1.5 rounded-lg hover:text-cyan-300 hover:bg-white/5 transition-colors"
+                          className="p-1.5 rounded-lg hover:text-cyan-300 hover:bg-white/5 transition-colors cursor-pointer"
                           title="Copy response"
                         >
                           {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
@@ -375,196 +398,177 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
 
                   <p className="whitespace-pre-wrap">{msg.text}</p>
 
-                  {/* STRUCTURED RESPONSE CARD (If provided) */}
-                  {msg.structuredCard && (
-                    <div className="mt-4 p-4 sm:p-5 rounded-2xl bg-white/[0.03] border border-cyan-500/30 space-y-4 shadow-inner">
-                      {/* Scheme Name Title */}
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <h4 className="font-extrabold text-cyan-300 text-sm sm:text-base">
-                          {msg.structuredCard.schemeName || 'Government Scheme Details'}
-                        </h4>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const card = msg.structuredCard!;
-                              const text = `${card.schemeName || 'Government Scheme'}. ${card.relevanceReason ? 'Relevance: ' + card.relevanceReason + '.' : ''} ${card.publishedEligibility?.length ? 'Eligibility: ' + card.publishedEligibility.join('. ') + '.' : ''} ${card.requiredDocuments?.length ? 'Required Documents: ' + card.requiredDocuments.join(', ') + '.' : ''} ${card.stepByStepProcess?.length ? 'How to apply: ' + card.stepByStepProcess.join('. ') + '.' : ''}`;
-                              handleSpeakText(`card-${msg.id}`, text);
-                            }}
-                            className={`px-2.5 py-1 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors border ${
-                              activeSpeakingId === `card-${msg.id}`
-                                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 ring-1 ring-amber-400/40'
-                                : 'bg-white/5 hover:bg-white/10 text-cyan-300 border-white/10'
-                            }`}
-                            title={activeSpeakingId === `card-${msg.id}` ? 'Stop' : 'Read Aloud'}
+                  {/* Live Grounding Links */}
+                  {msg.groundingLinks && msg.groundingLinks.length > 0 && (
+                    <div className="p-3 rounded-xl bg-cyan-950/30 border border-cyan-500/25 space-y-1.5">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300 block">
+                        Live Web Grounding Sources
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {msg.groundingLinks.map((link, idx) => (
+                          <a
+                            key={idx}
+                            href={link.uri}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-slate-900/80 border border-white/10 text-cyan-300 hover:underline"
                           >
-                            {activeSpeakingId === `card-${msg.id}` ? (
-                              <>
-                                <VolumeX className="w-3.5 h-3.5 text-amber-400" />
-                                <span className="text-[11px] text-amber-300">Stop</span>
-                              </>
-                            ) : (
-                              <>
-                                <Volume2 className="w-3.5 h-3.5" />
-                                <span className="text-[11px]">Read Aloud</span>
-                              </>
-                            )}
-                          </button>
-                          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30 shrink-0">
-                            ✓ Verified Source
-                          </span>
-                        </div>
+                            <span className="truncate max-w-[200px]">{link.title}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Structured Card */}
+                  {msg.structuredCard && (
+                    <div className="mt-4 p-4 rounded-2xl bg-white/[0.03] border border-cyan-500/30 space-y-3.5">
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <h4 className="font-extrabold text-cyan-300 text-sm sm:text-base">
+                          {msg.structuredCard.schemeName || 'Government Service Details'}
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const card = msg.structuredCard!;
+                            const speechStr = `${card.schemeName}. ${card.relevanceReason}. Required documents: ${card.requiredDocuments?.join(', ')}`;
+                            speakText(`card-${msg.id}`, speechStr, language);
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 bg-white/5 hover:bg-white/10 text-cyan-300 border border-white/10 cursor-pointer"
+                        >
+                          {isSpeaking(`card-${msg.id}`) ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                          <span>{isSpeaking(`card-${msg.id}`) ? 'Stop' : 'Read Aloud'}</span>
+                        </button>
                       </div>
 
-                      {/* Why it may be relevant */}
                       {msg.structuredCard.relevanceReason && (
-                        <div className="text-xs text-slate-200 bg-cyan-950/30 p-3 rounded-xl border border-cyan-500/20 leading-relaxed">
-                          <span className="font-bold text-amber-300 block mb-1 text-[11px] uppercase tracking-wide">
-                            Why this may be relevant:
+                        <div className="text-xs text-slate-200 bg-cyan-950/30 p-3 rounded-xl border border-cyan-500/20">
+                          <span className="font-bold text-amber-300 block mb-0.5 text-[11px] uppercase">
+                            Why this may be relevant
                           </span>
-                          <span>{msg.structuredCard.relevanceReason}</span>
+                          {msg.structuredCard.relevanceReason}
                         </div>
                       )}
 
-                      {/* Published Eligibility */}
                       {msg.structuredCard.publishedEligibility?.length > 0 && (
-                        <div className="space-y-1.5">
-                          <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wide">
-                            Published Eligibility Criteria
-                          </span>
+                        <div className="space-y-1">
+                          <span className="text-[11px] font-bold text-slate-300 uppercase">Published Criteria</span>
                           <ul className="space-y-1 text-xs text-slate-300 list-disc list-inside">
                             {msg.structuredCard.publishedEligibility.map((item, idx) => (
-                              <li key={idx} className="leading-snug">{item}</li>
+                              <li key={idx}>{item}</li>
                             ))}
                           </ul>
                         </div>
                       )}
 
-                      {/* Required Documents */}
                       {msg.structuredCard.requiredDocuments?.length > 0 && (
                         <div className="space-y-1.5">
-                          <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wide">
-                            Required Documents Checklist
-                          </span>
+                          <span className="text-[11px] font-bold text-slate-300 uppercase">Required Documents</span>
                           <div className="flex flex-wrap gap-1.5">
-                            {msg.structuredCard.requiredDocuments.map((doc, idx) => (
+                            {msg.structuredCard.requiredDocuments.map((docItem, idx) => (
                               <span
                                 key={idx}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 text-slate-200 text-xs border border-white/10"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 text-slate-200 text-xs border border-white/10"
                               >
                                 <CheckCircle className="w-3 h-3 text-emerald-400" />
-                                {doc}
+                                {docItem}
                               </span>
                             ))}
                           </div>
                         </div>
                       )}
 
-                      {/* Step by step process */}
                       {msg.structuredCard.stepByStepProcess?.length > 0 && (
-                        <div className="space-y-2">
-                          <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wide">
-                            How to Apply (Official Steps)
-                          </span>
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-bold text-slate-300 uppercase">Steps on Official Portal</span>
                           <div className="space-y-1.5 text-xs text-slate-300">
                             {msg.structuredCard.stepByStepProcess.map((step, idx) => (
                               <div key={idx} className="flex items-start gap-2">
-                                <span className="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-300 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5 border border-cyan-500/40">
+                                <span className="w-4 h-4 rounded-full bg-cyan-500/20 text-cyan-300 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
                                   {idx + 1}
                                 </span>
-                                <span className="leading-snug">{step}</span>
+                                <span>{step}</span>
                               </div>
                             ))}
                           </div>
                         </div>
                       )}
 
-                      {/* Official Source Box & Inspect Trigger */}
                       {msg.structuredCard.officialSource && (
-                        <div className="pt-3 border-t border-white/10 flex items-center justify-between flex-wrap gap-2">
-                          <div>
-                            <div className="text-[10px] text-slate-400 uppercase font-mono">
-                              Official Government Source
-                            </div>
-                            <button
-                              onClick={() => onOpenSourceModal?.(msg.structuredCard!.officialSource)}
-                              className="text-xs text-cyan-300 font-bold hover:underline inline-flex items-center gap-1"
-                            >
-                              <span>{msg.structuredCard.officialSource.domain || msg.structuredCard.officialSource.portalName}</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </button>
-                          </div>
+                        <div className="pt-2.5 border-t border-white/10 flex items-center justify-between flex-wrap gap-2">
+                          <a
+                            href={msg.structuredCard.officialSource.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-cyan-300 font-bold hover:underline inline-flex items-center gap-1"
+                          >
+                            <span>{msg.structuredCard.officialSource.domain}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
 
                           <button
                             onClick={() => onOpenSourceModal?.(msg.structuredCard!.officialSource)}
-                            className="px-3 py-1 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                            className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center gap-1 cursor-pointer"
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>Inspect Verification</span>
+                            <span>Inspect Source</span>
                           </button>
                         </div>
                       )}
-
-                      {/* Caveats Disclaimer */}
-                      <div className="text-[10px] text-slate-400 italic pt-2 border-t border-white/5">
-                        {msg.structuredCard.caveatsAndDisclaimer ||
-                          'AI-generated guidance. Verify important details on the official government URL before submission.'}
-                      </div>
                     </div>
                   )}
 
-                  {/* Action Toolbar on Assistant Message */}
                   {msg.sender === 'assistant' && (
                     <div className="flex items-center justify-between pt-2 border-t border-white/10 text-xs text-slate-400 flex-wrap gap-2">
                       <div className="flex items-center gap-2">
-                        {/* Bookmark / Save */}
                         <button
                           onClick={() => handleSaveToDashboard(msg)}
-                          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-colors ${
-                            savedIds.has(msg.id)
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-white/5 hover:bg-white/10 text-slate-300'
+                          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                            savedIds.has(msg.id) ? 'bg-amber-500/20 text-amber-300' : 'bg-white/5 hover:bg-white/10 text-slate-300'
                           }`}
                         >
                           {savedIds.has(msg.id) ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
                           <span className="text-[11px]">{savedIds.has(msg.id) ? 'Saved' : 'Save'}</span>
                         </button>
-
-                        {/* Thumbs Feedback */}
                         <button
-                          onClick={() => handleFeedback(msg.id, 'up')}
-                          className={`p-1.5 rounded-lg transition-colors ${feedbackState[msg.id] === 'up' ? 'text-emerald-400 bg-emerald-500/20' : 'hover:text-slate-200'}`}
+                          onClick={() => setFeedbackState((p) => ({ ...p, [msg.id]: 'up' }))}
+                          className={`p-1.5 rounded-lg cursor-pointer ${feedbackState[msg.id] === 'up' ? 'text-emerald-400 bg-emerald-500/20' : 'hover:text-slate-200'}`}
                           title="Helpful"
                         >
                           <ThumbsUp className="w-3.5 h-3.5" />
                         </button>
                         <button
-                          onClick={() => handleFeedback(msg.id, 'down')}
-                          className={`p-1.5 rounded-lg transition-colors ${feedbackState[msg.id] === 'down' ? 'text-rose-400 bg-rose-500/20' : 'hover:text-slate-200'}`}
-                          title="Not helpful"
+                          onClick={() => setFeedbackState((p) => ({ ...p, [msg.id]: 'down' }))}
+                          className={`p-1.5 rounded-lg cursor-pointer ${feedbackState[msg.id] === 'down' ? 'text-rose-400 bg-rose-500/20' : 'hover:text-slate-200'}`}
+                          title="Needs improvement"
                         >
                           <ThumbsDown className="w-3.5 h-3.5" />
                         </button>
+                        {onLaunchActionAgent && (
+                          <button
+                            onClick={() => onLaunchActionAgent(msg.text.slice(0, 300))}
+                            className="px-2 py-1 rounded-lg bg-violet-500/15 text-violet-300 text-[11px] font-semibold hover:bg-violet-500/25 cursor-pointer"
+                          >
+                            Convert to Action Plan
+                          </button>
+                        )}
                       </div>
-
-                      <div className="text-[10px] text-slate-500 font-mono">
-                        {msg.timestamp}
-                      </div>
+                      <span className="text-[10px] text-slate-400 font-mono-data">{msg.timestamp}</span>
                     </div>
                   )}
 
-                  {/* Suggested Follow-up Questions */}
                   {msg.suggestedQuestions && msg.suggestedQuestions.length > 0 && (
                     <div className="pt-2 space-y-1.5">
                       <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                        Suggested Follow-ups:
+                        Suggested Follow-ups
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {msg.suggestedQuestions.map((q, idx) => (
                           <button
                             key={idx}
-                            onClick={() => handleSendMessage(q)}
-                            className="text-left text-[11px] px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-cyan-300 hover:text-cyan-200 transition-colors"
+                            onClick={() => void handleSendMessage(q)}
+                            className="text-left text-[11px] px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-cyan-300 transition-colors cursor-pointer"
                           >
                             {q}
                           </button>
@@ -572,12 +576,10 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                       </div>
                     </div>
                   )}
-
                 </div>
               </div>
             ))}
 
-            {/* Neural Orb Loading Indicator */}
             {isLoading && (
               <div className="flex items-center justify-center py-4">
                 <NeuralOrb />
@@ -586,12 +588,11 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input Form Bar */}
-          <div className="p-4 border-t border-white/10 bg-slate-950/80 backdrop-blur-2xl">
+          <div className="p-4 border-t border-white/10 bg-slate-950/70">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                handleSendMessage();
+                void handleSendMessage();
               }}
               className="flex items-center gap-2"
             >
@@ -599,8 +600,8 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                 <button
                   type="button"
                   onClick={onOpenVoiceModal}
-                  className="p-3 rounded-2xl bg-white/5 hover:bg-cyan-500/20 text-cyan-300 border border-white/10 transition-colors"
-                  title="Ask by Voice"
+                  className="p-3 rounded-2xl bg-white/5 hover:bg-cyan-500/20 text-cyan-300 border border-white/10 transition-colors cursor-pointer"
+                  title="Ask with JanVoice (6 languages)"
                 >
                   <Mic className="w-4 h-4" />
                 </button>
@@ -611,118 +612,89 @@ export const AIAssistant: React.FC<AIAssistantProps> = ({
                 type="text"
                 value={inputPrompt}
                 onChange={(e) => setInputPrompt(e.target.value)}
-                placeholder="Ask about any scheme, required documents, or office..."
+                placeholder="Ask about schemes, certificates, eligibility, or civic portals..."
                 className="flex-1 bg-slate-900/90 border border-white/15 text-xs sm:text-sm text-white placeholder:text-slate-500 rounded-2xl px-4 py-3 focus:outline-none focus:border-cyan-400/80"
               />
 
               <button
                 type="submit"
-                id="ai-send-btn"
                 disabled={!inputPrompt.trim() || isLoading}
-                className="p-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:from-cyan-400 hover:to-blue-500 transition-all shadow-lg active:scale-95 flex items-center justify-center"
+                className="p-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold disabled:opacity-40 hover:from-cyan-400 hover:to-blue-500 transition-all shadow-lg flex items-center justify-center cursor-pointer"
               >
-                <Send className="w-4 h-4" />
+                {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
               </button>
             </form>
-
-            <div className="mt-2 text-[10px] text-center text-slate-400">
-              AI-generated guidance. Verify important details with the official source.
-            </div>
           </div>
-
         </div>
 
-        {/* RIGHT PANE: Context & Source Verification (3 cols on lg) */}
-        <div className="hidden lg:flex lg:col-span-3 flex-col border-l border-white/10 bg-slate-950/40 p-4 space-y-4 overflow-y-auto">
+        {/* RIGHT PANE */}
+        <div className="hidden lg:flex lg:col-span-3 flex-col border-l border-white/10 bg-slate-950/35 p-4 space-y-4 overflow-y-auto">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-bold text-slate-200">
               <ShieldCheck className="w-4 h-4 text-cyan-400" />
               <span>Source Verification</span>
             </div>
-            <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono font-bold">
-              NIC Whitelisted
+            <span className="text-[10px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono-data font-bold">
+              GOV Whitelist
             </span>
           </div>
 
           {activeSourceContext ? (
             <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-3">
-              <div className="flex items-start justify-between">
-                <span className="text-xs font-bold text-white leading-tight">
-                  {activeSourceContext.title}
-                </span>
-                <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0 mt-1 animate-pulse" />
-              </div>
-
+              <div className="text-xs font-bold text-white leading-tight">{activeSourceContext.title}</div>
               <div className="text-[11px] text-slate-400 space-y-1.5">
                 <div>
                   <span className="text-slate-500">Domain: </span>
-                  <span className="font-mono text-cyan-300 font-semibold">{activeSourceContext.domain}</span>
+                  <span className="font-mono-data text-cyan-300 font-semibold">{activeSourceContext.domain}</span>
                 </div>
                 <div>
                   <span className="text-slate-500">Ministry: </span>
                   <span className="text-slate-300">{activeSourceContext.ministryOrDepartment}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500">Verification: </span>
-                  <span className="font-mono text-emerald-400">{activeSourceContext.verificationMethod}</span>
-                </div>
-                <div>
                   <span className="text-slate-500">Last Verified: </span>
-                  <span className="text-slate-300">{activeSourceContext.lastVerifiedDate}</span>
+                  <span className="text-slate-300 font-mono-data">{activeSourceContext.lastVerifiedDate}</span>
                 </div>
               </div>
-
               <button
                 onClick={() => onOpenSourceModal?.(activeSourceContext)}
-                className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-xs font-bold text-cyan-300 hover:bg-cyan-500/25 transition-colors"
+                className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-xs font-bold text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Deep Source Inspection</span>
+                <span>Inspect Verification</span>
               </button>
             </div>
           ) : (
-            <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-xs text-slate-400 text-center space-y-2">
-              <p>Ask a question or select a scheme to inspect its verified official government domain records.</p>
+            <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10 text-xs text-slate-400 text-center">
+              Ask a question to verify the official government portal domain and ministry details.
             </div>
           )}
 
-          {/* Authoritative National Portals */}
           <div className="space-y-2">
             <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-              Authoritative National Portals
+              Official National Portals
             </span>
             <div className="space-y-1.5 text-xs">
-              <a
-                href="https://www.india.gov.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 text-slate-300 hover:text-cyan-300 transition-colors"
-              >
-                <span>National Portal of India</span>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-              </a>
-              <a
-                href="https://www.myscheme.gov.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 text-slate-300 hover:text-cyan-300 transition-colors"
-              >
-                <span>myScheme Portal</span>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-              </a>
-              <a
-                href="https://www.digilocker.gov.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/5 text-slate-300 hover:text-cyan-300 transition-colors"
-              >
-                <span>DigiLocker India</span>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-              </a>
+              {[
+                { label: 'myScheme Portal', url: 'https://www.myscheme.gov.in/' },
+                { label: 'UMANG Services', url: 'https://web.umang.gov.in/' },
+                { label: 'CPGRAMS Grievances', url: 'https://pgportal.gov.in/' },
+                { label: 'DigiLocker India', url: 'https://www.digilocker.gov.in/' },
+              ].map((item) => (
+                <a
+                  key={item.url}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.02] hover:bg-white/[0.06] border border-white/10 text-slate-300 hover:text-cyan-300 transition-colors"
+                >
+                  <span>{item.label}</span>
+                  <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
+                </a>
+              ))}
             </div>
           </div>
         </div>
-
       </div>
     </div>
   );
